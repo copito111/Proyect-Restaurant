@@ -6,10 +6,13 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - Estructura base de ramas de desarrollo y aseguramiento de calidad (`dev` y `qa` creadas a partir de `main`).
 - Guía de contribución, flujo de promoción (`dev` → `qa` → `main`), estándar de Conventional Commits y reglas de trazabilidad en [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Inicialización del registro de cambios y plantilla de trazabilidad en [CHANGELOG.md](./CHANGELOG.md).
 
-[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/main...dev
+[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v0.1.0...dev
+[0.1.0]: https://github.com/copito111/Proyect-Restaurant/releases/tag/v0.1.0
