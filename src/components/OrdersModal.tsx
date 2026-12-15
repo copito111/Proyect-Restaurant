@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import type { KitchenStatus, SubmittedOrder } from '../types/restaurant';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCop } from '../utils/menu';
 
 interface OrdersModalProps {
@@ -45,6 +46,8 @@ export function OrdersModal({
   onClose,
   onUpdateStatus,
 }: OrdersModalProps) {
+  useEscapeKey(open, onClose);
+
   return (
     <AnimatePresence>
       {open && (
