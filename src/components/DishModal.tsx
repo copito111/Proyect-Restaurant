@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, Flame, Plus, Wine, X } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
 import { formatCop } from '../utils/menu';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface DishModalProps {
   readonly dish: Dish | null;
@@ -17,6 +18,8 @@ interface DishModalProps {
 export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
   const [note, setNote] = useState('');
   const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEscapeKey(Boolean(dish), onClose);
 
   const handleSubmit = () => {
     if (!dish) return;
@@ -41,6 +44,9 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dish-modal-title"
             className="relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#FAF8F3] shadow-2xl md:grid-cols-12"
           >
             <button
@@ -77,7 +83,10 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                   </span>
                 </div>
 
-                <h3 className="font-display mt-3 text-3xl font-semibold text-[#141A16]">
+                <h3
+                  id="dish-modal-title"
+                  className="font-display mt-3 text-3xl font-semibold text-[#141A16]"
+                >
                   {dish.name}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#4C564E]">

@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Cierre por tecla `Escape` y restauración de foco (`useEscapeKey`) en `DishModal`, `CartDrawer` y `ReservationModal`, estilos globales `:focus-visible`, atributos `aria-modal`/`aria-pressed` y suite de pruebas de accesibilidad y validación de formularios en `src/test/accessibility.test.tsx` (`#13`).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
