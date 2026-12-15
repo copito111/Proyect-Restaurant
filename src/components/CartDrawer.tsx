@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -26,6 +26,8 @@ interface CartDrawerProps {
   readonly open: boolean;
   readonly items: readonly CartItem[];
   readonly catalog?: readonly Dish[];
+  readonly defaultCustomerName?: string;
+  readonly customerEmail?: string;
   readonly onClose: () => void;
   readonly onQuickAdd?: (dish: Dish) => void;
   readonly onUpdateQuantity: (dishId: string, note: string, delta: number) => void;
@@ -40,6 +42,8 @@ export function CartDrawer({
   open,
   items,
   catalog = [],
+  defaultCustomerName = '',
+  customerEmail,
   onClose,
   onQuickAdd,
   onUpdateQuantity,
@@ -51,11 +55,17 @@ export function CartDrawer({
   const [tipPercent, setTipPercent] = useState<number>(10);
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState('');
-  const [customerName, setCustomerName] = useState('');
+  const [customerName, setCustomerName] = useState(defaultCustomerName);
   const [tableOrAddress, setTableOrAddress] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
 
   useEscapeKey(open, onClose);
+
+  useEffect(() => {
+    if (open && defaultCustomerName && !customerName.trim()) {
+      setCustomerName(defaultCustomerName);
+    }
+  }, [open, defaultCustomerName, customerName]);
 
   const summary = calculateCartSummary(items, mode, tipPercent, appliedPromo);
   const promoFeedback = appliedPromo
@@ -79,7 +89,8 @@ export function CartDrawer({
       mode,
       tableOrAddress:
         tableOrAddress.trim() || (mode === 'mesa' ? 'Mesa 04' : 'Dirección por confirmar'),
-      customerName: customerName.trim() || 'Invitado',
+      customerName: customerName.trim() || defaultCustomerName || 'Invitado',
+      customerEmail,
       items: [...items],
       subtotal: summary.subtotal,
       tip: summary.tip,
@@ -90,6 +101,7 @@ export function CartDrawer({
         minute: '2-digit',
       }),
       status: 'recibido',
+      adminDecision: 'pendiente',
     };
     setSubmittedOrder(order);
     onOrderSubmitted?.(order);
@@ -171,7 +183,7 @@ export function CartDrawer({
 
                   <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#F2ECE0] px-3.5 py-2.5 text-xs font-medium text-[#141A16]">
                     <Flame className="h-4 w-4 text-[#C97A16]" />
-                    Estado actual: Preparando en brasas (~15 min)
+                    Estado actual: Pendiente de confirmación por Admin (~15 min)
                   </div>
 
                   <ul className="mt-4 space-y-2 border-t border-[#1B2620]/10 pt-3 text-sm">

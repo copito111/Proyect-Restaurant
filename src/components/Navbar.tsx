@@ -1,13 +1,29 @@
 import type { RefObject } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
-import { Calendar, Flame, Receipt, ShoppingBag } from 'lucide-react';
+import {
+  Calendar,
+  Flame,
+  LogIn,
+  Menu,
+  Receipt,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+} from 'lucide-react';
 import { useEffect } from 'react';
+import type { PublicUser, UserRole } from '../types/restaurant';
 
 interface NavbarProps {
   readonly cartCount: number;
   readonly ordersCount?: number;
+  readonly pendingOrdersCount?: number;
+  readonly user?: PublicUser | null;
+  readonly role?: UserRole;
   readonly cartImpactTick: number;
   readonly cartButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly onOpenSideMenu?: () => void;
+  readonly onOpenAuth?: () => void;
+  readonly onOpenAdmin?: () => void;
   readonly onOpenCart: () => void;
   readonly onOpenReservation: () => void;
   readonly onOpenOrders?: () => void;
@@ -16,8 +32,14 @@ interface NavbarProps {
 export function Navbar({
   cartCount,
   ordersCount = 0,
+  pendingOrdersCount = 0,
+  user = null,
+  role = 'visitante',
   cartImpactTick,
   cartButtonRef,
+  onOpenSideMenu,
+  onOpenAuth,
+  onOpenAdmin,
   onOpenCart,
   onOpenReservation,
   onOpenOrders,
@@ -33,27 +55,48 @@ export function Navbar({
     });
   }, [cartImpactTick, cartControls]);
 
+  const firstName = user ? user.name.split(' ')[0] : '';
+
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#141A16]/95 backdrop-blur-md text-[#FAF8F3]">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <a
-          href="#inicio"
-          className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243] ring-1 ring-[#C97A16]/40 transition-transform duration-300 group-hover:scale-105">
-            <Flame className="h-5 w-5" />
-          </span>
-          <div>
-            <span className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
-              Brasa &amp; Olivo
-            </span>
-            <span className="block text-xs text-[#B6BEB8]">
-              Cocina de fuego y autor
-            </span>
-          </div>
-        </a>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {onOpenSideMenu && (
+            <button
+              type="button"
+              onClick={onOpenSideMenu}
+              data-testid="side-menu-button"
+              aria-label="Abrir menú lateral"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+              {role === 'admin' && pendingOrdersCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C97A16] px-1 text-[10px] font-bold text-[#141A16]">
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </button>
+          )}
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-[#D6DDD8] md:flex">
+          <a
+            href="#inicio"
+            className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243] ring-1 ring-[#C97A16]/40 transition-transform duration-300 group-hover:scale-105">
+              <Flame className="h-5 w-5" />
+            </span>
+            <div>
+              <span className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
+                Brasa &amp; Olivo
+              </span>
+              <span className="hidden text-xs text-[#B6BEB8] sm:block">
+                Cocina de fuego y autor
+              </span>
+            </div>
+          </a>
+        </div>
+
+        <nav className="hidden items-center gap-6 text-sm font-medium text-[#D6DDD8] lg:flex">
           <a href="#carta" className="transition-colors hover:text-[#E5A243]">
             Carta
           </a>
@@ -76,6 +119,22 @@ export function Navbar({
               )}
             </button>
           )}
+          {role === 'admin' && onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              data-testid="navbar-admin-button"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#C97A16]/50 bg-[#C97A16]/15 px-3.5 py-1.5 text-xs font-semibold text-[#F2BA68] transition-colors hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Panel Admin
+              {pendingOrdersCount > 0 && (
+                <span className="rounded-full bg-[#141A16] px-1.5 py-0.5 text-[10px] font-bold text-[#E5A243]">
+                  {pendingOrdersCount}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenReservation}
@@ -86,13 +145,41 @@ export function Navbar({
           </button>
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {onOpenAuth && role === 'visitante' && (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              data-testid="navbar-auth-button"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ingresar</span>
+            </button>
+          )}
+
+          {onOpenSideMenu && role !== 'visitante' && (
+            <button
+              type="button"
+              onClick={onOpenSideMenu}
+              data-testid="navbar-user-chip"
+              className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#FAF8F3] transition-colors hover:border-[#C97A16] sm:inline-flex cursor-pointer"
+            >
+              {role === 'admin' ? (
+                <ShieldCheck className="h-3.5 w-3.5 text-[#E5A243]" />
+              ) : (
+                <User className="h-3.5 w-3.5 text-[#98D9B6]" />
+              )}
+              <span>{firstName}</span>
+            </button>
+          )}
+
           {onOpenOrders && (
             <button
               type="button"
               onClick={onOpenOrders}
               data-testid="orders-button-mobile"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] md:hidden cursor-pointer"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] lg:hidden cursor-pointer"
               aria-label={`Mis pedidos (${ordersCount})`}
             >
               <Receipt className="h-4 w-4" />
@@ -106,7 +193,7 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenReservation}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] md:hidden cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] lg:hidden cursor-pointer"
             aria-label="Reservar mesa"
           >
             <Calendar className="h-4 w-4" />

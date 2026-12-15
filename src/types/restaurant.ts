@@ -54,11 +54,44 @@ export type OrderMode = 'mesa' | 'domicilio';
 
 export type KitchenStatus = 'recibido' | 'en_brasas' | 'listo';
 
+export type OrderDecision = 'pendiente' | 'confirmado' | 'rechazado';
+
+export type AccountRole = 'cliente' | 'admin';
+
+export type UserRole = 'visitante' | AccountRole;
+
+export interface UserAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly password: string;
+  readonly role: AccountRole;
+  readonly createdAt: string;
+}
+
+export type PublicUser = Omit<UserAccount, 'password'>;
+
+export interface DishInput {
+  readonly name: string;
+  readonly subtitle: string;
+  readonly description: string;
+  readonly category: DishCategory;
+  readonly priceCop: number;
+  readonly prepMinutes: number;
+  readonly calories: number;
+  readonly image: string;
+  readonly tags: readonly DietaryTag[];
+  readonly ingredients: readonly string[];
+  readonly pairing: string;
+  readonly featured?: boolean;
+}
+
 export interface SubmittedOrder {
   readonly code: string;
   readonly mode: OrderMode;
   readonly tableOrAddress: string;
   readonly customerName: string;
+  readonly customerEmail?: string;
   readonly items: readonly CartItem[];
   readonly subtotal: number;
   readonly tip: number;
@@ -66,6 +99,8 @@ export interface SubmittedOrder {
   readonly total: number;
   readonly createdAt: string;
   readonly status: KitchenStatus;
+  readonly adminDecision?: OrderDecision;
+  readonly adminNote?: string;
 }
 
 export interface ReservationData {
