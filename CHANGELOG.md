@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - Workflow de integración continua en GitHub Actions (`.github/workflows/ci.yml`) ejecutando `typecheck`, `Vitest` y `build` en cada PR (`#18`, PR `#21`).
@@ -33,6 +35,7 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 - Guía de contribución, flujo de promoción (`dev` → `qa` → `main`), estándar de Conventional Commits y reglas de trazabilidad en [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Inicialización del registro de cambios y plantilla de trazabilidad en [CHANGELOG.md](./CHANGELOG.md).
 
-[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v1.0.0...dev
+[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v1.1.0...dev
+[1.1.0]: https://github.com/copito111/Proyect-Restaurant/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/copito111/Proyect-Restaurant/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/copito111/Proyect-Restaurant/releases/tag/v0.1.0
