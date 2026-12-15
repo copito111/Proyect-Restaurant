@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DISHES } from './data/dishes';
 import type { Dish, FlyingDish } from './types/restaurant';
 import { useCart } from './hooks/useCart';
@@ -10,6 +10,8 @@ import { DishModal } from './components/DishModal';
 import { FlyToCartLayer } from './components/FlyToCartLayer';
 import { CartDrawer } from './components/CartDrawer';
 import { ReservationModal } from './components/ReservationModal';
+import { CartToast } from './components/CartToast';
+import { MobileCartBar } from './components/MobileCartBar';
 
 export default function App() {
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
@@ -18,13 +20,34 @@ export default function App() {
   const [reservationOpen, setReservationOpen] = useState(false);
   const [flyingDishes, setFlyingDishes] = useState<FlyingDish[]>([]);
   const [impactTick, setImpactTick] = useState(0);
+  const [toastDish, setToastDish] = useState<Dish | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const totalItems = items.reduce((sum, entry) => sum + entry.quantity, 0);
+  const subtotal = items.reduce(
+    (sum, entry) => sum + entry.dish.priceCop * entry.quantity,
+    0,
+  );
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((dish: Dish) => {
+    setToastDish(dish);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastDish(null);
+    }, 2600);
+  }, []);
 
   const launchToCart = useCallback(
     (dish: Dish, note: string, sourceImageEl: HTMLImageElement | null) => {
       addItem(dish, note);
+      showToast(dish);
 
       const cartRect = cartButtonRef.current?.getBoundingClientRect();
       const sourceRect = sourceImageEl?.getBoundingClientRect();
@@ -47,7 +70,7 @@ export default function App() {
       };
       setFlyingDishes((prev) => [...prev, flight]);
     },
-    [addItem],
+    [addItem, showToast],
   );
 
   const handleFlightComplete = useCallback((flightId: string) => {
@@ -79,6 +102,12 @@ export default function App() {
       <FlyToCartLayer
         flyingDishes={flyingDishes}
         onFlightComplete={handleFlightComplete}
+      />
+      <CartToast dish={toastDish} onOpenCart={() => setCartOpen(true)} />
+      <MobileCartBar
+        totalItems={totalItems}
+        subtotal={subtotal}
+        onOpenCart={() => setCartOpen(true)}
       />
       <CartDrawer
         open={cartOpen}
