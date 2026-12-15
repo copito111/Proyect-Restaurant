@@ -4,8 +4,11 @@ import {
   calculateCartSummary,
   DELIVERY_FEE_COP,
   distributeMasonryColumns,
+  evaluatePromoCode,
   filterDishes,
   formatCop,
+  getCategoryCounts,
+  getPairingSuggestions,
   sortDishes,
 } from '../utils/menu';
 import { addDishToCart, changeCartQuantity } from '../hooks/useCart';
@@ -18,7 +21,7 @@ describe('menu utilities', () => {
       tag: 'Todos',
       query: '',
     });
-    expect(brasas).toHaveLength(3);
+    expect(brasas).toHaveLength(4);
     expect(brasas.every((d) => d.category === 'Brasas')).toBe(true);
 
     const veg = filterDishes(DISHES, {
@@ -62,6 +65,31 @@ describe('menu utilities', () => {
 
   it('formats Colombian pesos cleanly without decimals', () => {
     expect(formatCop(74000)).toContain('74.000');
+  });
+
+  it('evaluates promo codes BRASA10 and CHEF15 and applies discounts in summary', () => {
+    expect(evaluatePromoCode('brasa10', 50000).valid).toBe(true);
+    expect(evaluatePromoCode('CHEF15', 80000).valid).toBe(false);
+    expect(evaluatePromoCode('CHEF15', 120000).valid).toBe(true);
+
+    const picanha = DISHES[0];
+    const items = [{ dish: picanha, quantity: 2, note: '' }];
+    const withPromo = calculateCartSummary(items, 'mesa', 0, 'CHEF15');
+    expect(withPromo.discount).toBe(Math.round(picanha.priceCop * 2 * 0.15));
+    expect(withPromo.total).toBe(withPromo.subtotal - withPromo.discount);
+  });
+
+  it('computes accurate category counts and pairing suggestions', () => {
+    const counts = getCategoryCounts(DISHES);
+    expect(counts.Todos).toBe(18);
+    expect(counts.Brasas).toBe(4);
+    expect(counts.Entradas).toBe(4);
+
+    const suggestions = getPairingSuggestions(DISHES, [
+      { dish: DISHES[0], quantity: 1, note: '' },
+    ]);
+    expect(suggestions).toHaveLength(2);
+    expect(suggestions.map((d) => d.category)).toEqual(['Coctelería', 'Postres']);
   });
 
   it('sorts dishes by price and preparation time without mutating input', () => {

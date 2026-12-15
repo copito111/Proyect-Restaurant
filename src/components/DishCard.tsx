@@ -6,6 +6,7 @@ import { formatCop } from '../utils/menu';
 
 interface DishCardProps {
   readonly dish: Dish;
+  readonly quantityInCart?: number;
   readonly isFavorite?: boolean;
   readonly onToggleFavorite?: (dishId: string) => void;
   readonly onInspect: (dish: Dish) => void;
@@ -14,6 +15,7 @@ interface DishCardProps {
 
 export function DishCard({
   dish,
+  quantityInCart = 0,
   isFavorite = false,
   onToggleFavorite,
   onInspect,
@@ -150,9 +152,16 @@ export function DishCard({
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[#1B2620]/8 pt-3.5">
-          <span className="text-lg font-bold tracking-tight text-[#141A16]">
-            {formatCop(dish.priceCop)}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-bold tracking-tight text-[#141A16]">
+              {formatCop(dish.priceCop)}
+            </span>
+            {quantityInCart > 0 && (
+              <span className="rounded-full bg-[#C97A16]/15 px-2 py-0.5 text-[11px] font-semibold text-[#A55F0A]">
+                {quantityInCart} en pedido
+              </span>
+            )}
+          </div>
 
           <motion.button
             type="button"

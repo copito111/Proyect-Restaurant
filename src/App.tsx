@@ -33,6 +33,10 @@ export default function App() {
     (sum, entry) => sum + entry.dish.priceCop * entry.quantity,
     0,
   );
+  const cartQuantities = items.reduce<Record<string, number>>((acc, entry) => {
+    acc[entry.dish.id] = (acc[entry.dish.id] ?? 0) + entry.quantity;
+    return acc;
+  }, {});
 
   useEffect(() => {
     return () => {
@@ -96,6 +100,7 @@ export default function App() {
       <Hero onOpenReservation={() => setReservationOpen(true)} />
       <MasonryMenu
         dishes={DISHES}
+        cartQuantities={cartQuantities}
         onInspectDish={setSelectedDish}
         onAddToCart={(dish, img) => launchToCart(dish, '', img)}
       />
@@ -118,7 +123,9 @@ export default function App() {
       <CartDrawer
         open={cartOpen}
         items={items}
+        catalog={DISHES}
         onClose={() => setCartOpen(false)}
+        onQuickAdd={(dish) => addItem(dish, '')}
         onUpdateQuantity={updateQuantity}
         onRemoveItem={removeItem}
         onClearCart={clearCart}

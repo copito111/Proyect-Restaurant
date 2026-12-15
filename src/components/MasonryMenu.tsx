@@ -8,12 +8,13 @@ import type {
   MenuSortOption,
 } from '../types/restaurant';
 import { DISH_CATEGORIES } from '../data/dishes';
-import { filterDishes, sortDishes } from '../utils/menu';
+import { filterDishes, getCategoryCounts, sortDishes } from '../utils/menu';
 import { useFavorites } from '../hooks/useFavorites';
 import { DishCard } from './DishCard';
 
 interface MasonryMenuProps {
   readonly dishes: readonly Dish[];
+  readonly cartQuantities?: Readonly<Record<string, number>>;
   readonly onInspectDish: (dish: Dish) => void;
   readonly onAddToCart: (dish: Dish, sourceImageEl: HTMLImageElement | null) => void;
 }
@@ -35,6 +36,7 @@ const SORT_OPTIONS: readonly { value: MenuSortOption; label: string }[] = [
 
 export function MasonryMenu({
   dishes,
+  cartQuantities = {},
   onInspectDish,
   onAddToCart,
 }: MasonryMenuProps) {
@@ -44,6 +46,8 @@ export function MasonryMenu({
   const [sortBy, setSortBy] = useState<MenuSortOption>('recommended');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
+
+  const categoryCounts = useMemo(() => getCategoryCounts(dishes), [dishes]);
 
   const filtered = useMemo(() => {
     const base = filterDishes(dishes, { category, tag, query });
@@ -129,6 +133,7 @@ export function MasonryMenu({
               <button
                 key={cat}
                 role="tab"
+                aria-label={cat}
                 aria-selected={active}
                 type="button"
                 onClick={() => setCategory(cat)}
@@ -143,7 +148,17 @@ export function MasonryMenu({
                     className="absolute inset-0 rounded-full bg-[#141A16]"
                   />
                 )}
-                <span className="relative z-10">{cat}</span>
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {cat}
+                  <span
+                    aria-hidden="true"
+                    className={`text-xs ${
+                      active ? 'text-[#E8B15E]' : 'text-[#7D877F]'
+                    }`}
+                  >
+                    {categoryCounts[cat]}
+                  </span>
+                </span>
               </button>
             );
           })}
@@ -230,6 +245,7 @@ export function MasonryMenu({
                   <DishCard
                     key={dish.id}
                     dish={dish}
+                    quantityInCart={cartQuantities[dish.id] ?? 0}
                     isFavorite={isFavorite(dish.id)}
                     onToggleFavorite={toggleFavorite}
                     onInspect={onInspectDish}

@@ -6,19 +6,28 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Sparkles,
+  Tag,
   Trash2,
   Truck,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import type { CartItem, OrderMode, SubmittedOrder } from '../types/restaurant';
-import { calculateCartSummary, formatCop } from '../utils/menu';
+import type { CartItem, Dish, OrderMode, SubmittedOrder } from '../types/restaurant';
+import {
+  calculateCartSummary,
+  evaluatePromoCode,
+  formatCop,
+  getPairingSuggestions,
+} from '../utils/menu';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface CartDrawerProps {
   readonly open: boolean;
   readonly items: readonly CartItem[];
+  readonly catalog?: readonly Dish[];
   readonly onClose: () => void;
+  readonly onQuickAdd?: (dish: Dish) => void;
   readonly onUpdateQuantity: (dishId: string, note: string, delta: number) => void;
   readonly onRemoveItem: (dishId: string, note: string) => void;
   readonly onClearCart: () => void;
@@ -30,7 +39,9 @@ const TIP_OPTIONS = [0, 5, 10, 15] as const;
 export function CartDrawer({
   open,
   items,
+  catalog = [],
   onClose,
+  onQuickAdd,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
@@ -38,13 +49,25 @@ export function CartDrawer({
 }: CartDrawerProps) {
   const [mode, setMode] = useState<OrderMode>('mesa');
   const [tipPercent, setTipPercent] = useState<number>(10);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [tableOrAddress, setTableOrAddress] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
 
   useEscapeKey(open, onClose);
 
-  const summary = calculateCartSummary(items, mode, tipPercent);
+  const summary = calculateCartSummary(items, mode, tipPercent, appliedPromo);
+  const promoFeedback = appliedPromo
+    ? evaluatePromoCode(appliedPromo, summary.subtotal)
+    : null;
+  const pairingSuggestions = getPairingSuggestions(catalog, items);
+
+  const handleApplyPromo = (codeOverride?: string) => {
+    const candidate = (codeOverride ?? promoInput).trim().toUpperCase();
+    setPromoInput(candidate);
+    setAppliedPromo(candidate);
+  };
 
   const handleCheckout = (event: React.FormEvent) => {
     event.preventDefault();
@@ -77,6 +100,8 @@ export function CartDrawer({
     setSubmittedOrder(null);
     setCustomerName('');
     setTableOrAddress('');
+    setPromoInput('');
+    setAppliedPromo('');
     onClose();
   };
 
@@ -292,6 +317,97 @@ export function CartDrawer({
                     ))}
                   </ul>
 
+                  {/* Smart pairing upsells */}
+                  {onQuickAdd && pairingSuggestions.length > 0 && (
+                    <div className="rounded-2xl border border-[#C97A16]/25 bg-[#F2ECE0]/70 p-3.5">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141A16]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#C97A16]" />
+                        Completa tu experiencia
+                      </p>
+                      <div className="mt-2.5 space-y-2">
+                        {pairingSuggestions.map((dish) => (
+                          <div
+                            key={dish.id}
+                            className="flex items-center justify-between gap-2.5 rounded-xl bg-white p-2 shadow-xs"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <img
+                                src={dish.image}
+                                alt={dish.name}
+                                className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-[#141A16]">
+                                  {dish.name}
+                                </p>
+                                <p className="text-[11px] text-[#5C665E]">
+                                  {formatCop(dish.priceCop)}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onQuickAdd(dish)}
+                              className="shrink-0 rounded-full bg-[#141A16] px-3 py-1 text-[11px] font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+                            >
+                              + Agregar
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Promo code */}
+                  <div className="rounded-2xl border border-[#1B2620]/10 bg-white p-4">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141A16]">
+                      <Tag className="h-3.5 w-3.5 text-[#C97A16]" />
+                      Código promocional
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Ej: BRASA10 o CHEF15"
+                        aria-label="Código promocional"
+                        className="flex-1 rounded-xl border border-[#1B2620]/15 bg-[#FAF8F3] px-3 py-2 text-xs uppercase tracking-wide text-[#141A16] placeholder:normal-case placeholder:text-[#89928B] focus:border-[#C97A16] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleApplyPromo()}
+                        className="rounded-xl bg-[#141A16] px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleApplyPromo('BRASA10')}
+                        className="rounded-full bg-[#F2ECE0] px-2.5 py-0.5 text-[11px] font-medium text-[#3C473F] hover:bg-[#E7DEC9] cursor-pointer"
+                      >
+                        BRASA10 (-10%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleApplyPromo('CHEF15')}
+                        className="rounded-full bg-[#F2ECE0] px-2.5 py-0.5 text-[11px] font-medium text-[#3C473F] hover:bg-[#E7DEC9] cursor-pointer"
+                      >
+                        CHEF15 (-15% desde $100k)
+                      </button>
+                    </div>
+                    {promoFeedback && promoFeedback.message && (
+                      <p
+                        className={`mt-2 text-xs font-medium ${
+                          promoFeedback.valid ? 'text-[#2F6B4F]' : 'text-[#A55F0A]'
+                        }`}
+                      >
+                        {promoFeedback.message}
+                      </p>
+                    )}
+                  </div>
+
                   {/* Tip selector */}
                   <div className="rounded-2xl border border-[#1B2620]/10 bg-white p-4">
                     <p className="text-xs font-semibold text-[#141A16]">
@@ -353,6 +469,12 @@ export function CartDrawer({
                     <dt>Subtotal</dt>
                     <dd>{formatCop(summary.subtotal)}</dd>
                   </div>
+                  {summary.discount > 0 && (
+                    <div className="flex justify-between font-medium text-[#2F6B4F]">
+                      <dt>{summary.discountLabel ?? 'Descuento'}</dt>
+                      <dd>- {formatCop(summary.discount)}</dd>
+                    </div>
+                  )}
                   {summary.deliveryFee > 0 && (
                     <div className="flex justify-between text-[#5C665E]">
                       <dt>Domicilio</dt>
