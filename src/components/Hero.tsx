@@ -55,6 +55,14 @@ const REEL_SCENES: readonly HeroReelScene[] = [
     price: '$62.000',
     image: '/dishes/costillas-cafe.jpg',
   },
+  {
+    id: 'negroni',
+    tag: 'Coctelería de autor',
+    title: 'Negroni en madera de cafeto',
+    caption: 'Ginebra botánica, vermut rojo y humo aromático en mesa',
+    price: '$38.000',
+    image: '/dishes/negroni-ahumado.jpg',
+  },
 ];
 
 export function Hero({ onOpenReservation }: HeroProps) {
@@ -86,7 +94,8 @@ export function Hero({ onOpenReservation }: HeroProps) {
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     if (latest > 0.04) {
       setScrollDriven(true);
-      const nextIdx = latest < 0.36 ? 0 : latest < 0.7 ? 1 : 2;
+      const nextIdx =
+        latest < 0.27 ? 0 : latest < 0.52 ? 1 : latest < 0.77 ? 2 : 3;
       setActiveScene((prev) => (prev === nextIdx ? prev : nextIdx));
     } else {
       setScrollDriven(false);
