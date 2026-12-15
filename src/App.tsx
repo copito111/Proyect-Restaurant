@@ -1,41 +1,88 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { DISHES } from './data/dishes';
-import type { Dish } from './types/restaurant';
+import type { Dish, FlyingDish } from './types/restaurant';
+import { useCart } from './hooks/useCart';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MasonryMenu } from './components/MasonryMenu';
 import { DishModal } from './components/DishModal';
+import { FlyToCartLayer } from './components/FlyToCartLayer';
+import { CartDrawer } from './components/CartDrawer';
 
 export default function App() {
+  const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
-  const [count, setCount] = useState(0);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [flyingDishes, setFlyingDishes] = useState<FlyingDish[]>([]);
   const [impactTick, setImpactTick] = useState(0);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  const handleAdd = (_dish: Dish, _img: HTMLImageElement | null) => {
-    setCount((prev) => prev + 1);
+  const totalItems = items.reduce((sum, entry) => sum + entry.quantity, 0);
+
+  const launchToCart = useCallback(
+    (dish: Dish, note: string, sourceImageEl: HTMLImageElement | null) => {
+      addItem(dish, note);
+
+      const cartRect = cartButtonRef.current?.getBoundingClientRect();
+      const sourceRect = sourceImageEl?.getBoundingClientRect();
+
+      if (!cartRect || !sourceRect) {
+        setImpactTick((prev) => prev + 1);
+        return;
+      }
+
+      const flight: FlyingDish = {
+        id: `${dish.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        image: dish.image,
+        name: dish.name,
+        startX: sourceRect.left,
+        startY: sourceRect.top,
+        startWidth: sourceRect.width,
+        startHeight: sourceRect.height,
+        endX: cartRect.left + cartRect.width / 2,
+        endY: cartRect.top + cartRect.height / 2,
+      };
+      setFlyingDishes((prev) => [...prev, flight]);
+    },
+    [addItem],
+  );
+
+  const handleFlightComplete = useCallback((flightId: string) => {
+    setFlyingDishes((prev) => prev.filter((item) => item.id !== flightId));
     setImpactTick((prev) => prev + 1);
-  };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
       <Navbar
-        cartCount={count}
+        cartCount={totalItems}
         cartImpactTick={impactTick}
         cartButtonRef={cartButtonRef}
-        onOpenCart={() => undefined}
+        onOpenCart={() => setCartOpen(true)}
         onOpenReservation={() => undefined}
       />
       <Hero onOpenReservation={() => undefined} />
       <MasonryMenu
         dishes={DISHES}
         onInspectDish={setSelectedDish}
-        onAddToCart={handleAdd}
+        onAddToCart={(dish, img) => launchToCart(dish, '', img)}
       />
       <DishModal
         dish={selectedDish}
         onClose={() => setSelectedDish(null)}
-        onAddWithNote={(dish, _note, img) => handleAdd(dish, img)}
+        onAddWithNote={(dish, note, img) => launchToCart(dish, note, img)}
+      />
+      <FlyToCartLayer
+        flyingDishes={flyingDishes}
+        onFlightComplete={handleFlightComplete}
+      />
+      <CartDrawer
+        open={cartOpen}
+        items={items}
+        onClose={() => setCartOpen(false)}
+        onUpdateQuantity={updateQuantity}
+        onRemoveItem={removeItem}
+        onClearCart={clearCart}
       />
     </div>
   );
