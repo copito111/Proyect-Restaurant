@@ -16,7 +16,7 @@ describe('menu utilities', () => {
       tag: 'Todos',
       query: '',
     });
-    expect(brasas).toHaveLength(2);
+    expect(brasas).toHaveLength(3);
     expect(brasas.every((d) => d.category === 'Brasas')).toBe(true);
 
     const veg = filterDishes(DISHES, {
