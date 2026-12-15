@@ -6,6 +6,16 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+### Added
+
+- Arquitectura base con **React 19, Vite 6, TypeScript 5.8, Tailwind CSS v4, Framer Motion y Vitest** (`#3`, PR `#8`).
+- **Catálogo gastronómico Brasa & Olivo** con 8 platos originales y fotografías culinarias de estudio en `public/dishes/`, filtros en vivo por categoría/etiqueta/búsqueda, **cuadrícula Masonry balanceada con reflow animado**, vista previa rica en hover y modal de detalle con notas para cocina (`#4`, PR `#9`).
+- **Animación parabólica *Fly-to-Cart* con imagen real** (`FlyToCartLayer`), rebote *spring* en el carrito, estado inmutable persistente en `localStorage` (`useCart`) y panel interactivo de pedido (`CartDrawer`) con modalidad *En mesa* / *Domicilio*, propina y confirmación de orden `BO-XXXX` (`#5`, PR `#10`).
+- **Módulo de reservas de mesa** (`ReservationModal`) con fecha, horario, comensales, ambiente y código `RES-XXXX`, sección editorial `ExperienceSection`, suite de 8 pruebas automatizadas en Vitest y `README.md` profesional (`#6`, PR `#11`).
+- Milestone colaborativo `v1.1.0` con tareas asignadas a `@TheCarlosS5` para trabajo en equipo sobre `dev → qa → main`.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
@@ -14,5 +24,6 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 - Guía de contribución, flujo de promoción (`dev` → `qa` → `main`), estándar de Conventional Commits y reglas de trazabilidad en [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Inicialización del registro de cambios y plantilla de trazabilidad en [CHANGELOG.md](./CHANGELOG.md).
 
-[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v0.1.0...dev
+[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v1.0.0...dev
+[1.0.0]: https://github.com/copito111/Proyect-Restaurant/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/copito111/Proyect-Restaurant/releases/tag/v0.1.0
