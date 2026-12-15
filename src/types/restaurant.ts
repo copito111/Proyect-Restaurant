@@ -9,6 +9,12 @@ export type DietaryTag = 'Chef' | 'Sin gluten' | 'Vegetariano' | 'Ahumado';
 
 export type DishAspect = 'tall' | 'square' | 'wide';
 
+export type MenuSortOption =
+  | 'recommended'
+  | 'price-asc'
+  | 'price-desc'
+  | 'prep-asc';
+
 export interface Dish {
   readonly id: string;
   readonly name: string;
@@ -46,6 +52,8 @@ export interface FlyingDish {
 
 export type OrderMode = 'mesa' | 'domicilio';
 
+export type KitchenStatus = 'recibido' | 'en_brasas' | 'listo';
+
 export interface SubmittedOrder {
   readonly code: string;
   readonly mode: OrderMode;
@@ -57,6 +65,7 @@ export interface SubmittedOrder {
   readonly deliveryFee: number;
   readonly total: number;
   readonly createdAt: string;
+  readonly status: KitchenStatus;
 }
 
 export interface ReservationData {

@@ -6,6 +6,17 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- Workflow de integración continua en GitHub Actions (`.github/workflows/ci.yml`) ejecutando `typecheck`, `Vitest` y `build` en cada PR (`#18`, PR `#21`).
+- Ampliación de la carta Masonry a **12 platos originales** con 4 nuevas fotografías culinarias de estudio en `public/dishes/` (`#19`, PR `#22`).
+- Toasts animados al agregar (`CartToast`), barra flotante móvil (`MobileCartBar`), `vercel.json` y metadatos Open Graph (`#20`, PR `#23`).
+- Botón de favoritos persistente en `localStorage`, filtro *Favoritos* y selector de ordenamiento (*Recomendados*, *Menor precio*, *Mayor precio*, *Más rápido*) en la carta Masonry (`#12`, PR `#24`).
+- Cierre por tecla `Escape` y restauración de foco (`useEscapeKey`) en modales, estilos globales `:focus-visible`, atributos ARIA y pruebas de accesibilidad en `src/test/accessibility.test.tsx` (`#13`, PR `#26`).
+- Historial de pedidos recientes (`SubmittedOrder[]`) persistido en `localStorage` (`useOrderHistory`) y vista interactiva *Mis pedidos* (`OrdersModal`) con seguimiento en cocina (*Recibido* → *En brasas* → *Listo*) y cierre con tecla `Escape` (`#14`, PR `#25`).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
@@ -24,6 +35,7 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 - Guía de contribución, flujo de promoción (`dev` → `qa` → `main`), estándar de Conventional Commits y reglas de trazabilidad en [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Inicialización del registro de cambios y plantilla de trazabilidad en [CHANGELOG.md](./CHANGELOG.md).
 
-[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v1.0.0...dev
+[Unreleased]: https://github.com/copito111/Proyect-Restaurant/compare/v1.1.0...dev
+[1.1.0]: https://github.com/copito111/Proyect-Restaurant/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/copito111/Proyect-Restaurant/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/copito111/Proyect-Restaurant/releases/tag/v0.1.0

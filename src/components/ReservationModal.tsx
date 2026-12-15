@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, Users, X } from 'lucide-react';
 import type { ReservationData } from '../types/restaurant';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ReservationModalProps {
   readonly open: boolean;
@@ -42,10 +43,12 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
     setConfirmed(reservation);
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setConfirmed(null);
     onClose();
-  };
+  }, [onClose]);
+
+  useEscapeKey(open, handleClose);
 
   return (
     <AnimatePresence>
@@ -187,6 +190,7 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
                           key={slot}
                           type="button"
                           onClick={() => setTime(slot)}
+                          aria-pressed={time === slot}
                           className={`rounded-xl py-2 text-xs font-semibold transition-colors cursor-pointer ${
                             time === slot
                               ? 'bg-[#141A16] text-[#FAF8F3]'
@@ -209,6 +213,7 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
                           key={z}
                           type="button"
                           onClick={() => setZone(z)}
+                          aria-pressed={zone === z}
                           className={`rounded-xl px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                             zone === z
                               ? 'bg-[#C97A16] text-[#141A16]'

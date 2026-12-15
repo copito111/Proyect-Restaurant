@@ -1,4 +1,6 @@
-# Brasa & Olivo — Proyect-Restaurant (`v1.0.0`)
+# Brasa & Olivo — Proyect-Restaurant (`v1.1.0`)
+
+[![CI — Calidad y Build](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml/badge.svg)](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml)
 
 Aplicación web gastronómica interactiva diseñada y construida con enfoque en **experiencia visual editorial, animaciones fluidas, arquitectura limpia y trazabilidad profesional en Git/GitHub**.
 
@@ -6,12 +8,11 @@ Aplicación web gastronómica interactiva diseñada y construida con enfoque en 
 
 ## Características principales
 
-- **Cuadrícula Masonry animada y responsiva:** Distribución balanceada por relación de aspecto (`tall`, `square`, `wide`) con transiciones *spring* al filtrar por categoría (*Brasas*, *Entradas*, *Fuertes*, *Postres*, *Coctelería*), etiquetas dietéticas (*Chef*, *Sin gluten*, *Vegetariano*, *Ahumado*) o búsqueda instantánea.
-- **Fotografía gastronómica original por plato:** 8 platos con imágenes de estudio locales en `public/dishes/` y vista previa interactiva al pasar el cursor (zoom suave, ingredientes, tiempo de preparación y modal de detalle con maridaje y notas para cocina).
-- **Animación parabólica *Fly-to-Cart* con imagen real:** Al agregar cualquier alimento, su fotografía despega desde la tarjeta en trayectoria curva hasta el botón del carrito con rebote táctil al aterrizar.
-- **Carrito persistente y Checkout interactivo:** Estado inmutable en `localStorage`, control de cantidades, modalidad *En mesa* / *Domicilio*, cálculo automático de propina voluntaria y confirmación de orden (`BO-XXXX`).
-- **Módulo de reservas de mesa:** Selección de fecha, horario, número de comensales y ambiente (*Barra de fuego*, *Salón principal*, *Terraza olivo*) con código de confirmación inmediato (`RES-XXXX`).
-- **Pruebas automatizadas:** Suite de tests unitarios e integración con Vitest y React Testing Library.
+- **Cuadrícula Masonry animada y responsiva:** Distribución balanceada por relación de aspecto (`tall`, `square`, `wide`) con transiciones *spring* al filtrar por categoría (*Brasas*, *Entradas*, *Fuertes*, *Postres*, *Coctelería*), etiquetas dietéticas, **favoritos persistentes**, **ordenamiento dinámico** (*Recomendados*, *Menor/Mayor precio*, *Más rápido*) o búsqueda instantánea.
+- **Fotografía gastronómica original por plato:** **12 platos** con imágenes de estudio locales en `public/dishes/` y vista previa interactiva al pasar el cursor (zoom suave, ingredientes, tiempo de preparación y modal de detalle con maridaje y notas para cocina).
+- **Animación parabólica *Fly-to-Cart* con imagen real:** Al agregar cualquier alimento, su fotografía despega desde la tarjeta en trayectoria curva hasta el botón del carrito con rebote táctil, toast animado y barra flotante móvil.
+- **Carrito persistente, Checkout e Historial en cocina:** Estado inmutable en `localStorage`, modalidad *En mesa* / *Domicilio*, propina voluntaria, confirmación de orden (`BO-XXXX`) y vista interactiva **Mis pedidos** con progreso (*Recibido → En brasas → Listo*).
+- **Módulo de reservas y accesibilidad QA:** Selección de fecha, horario, comensales y ambiente (`RES-XXXX`), cierre con tecla `Escape`, restauración de foco (`useEscapeKey`), roles ARIA y **16 pruebas automatizadas** con Vitest + GitHub Actions CI.
 
 ---
 
