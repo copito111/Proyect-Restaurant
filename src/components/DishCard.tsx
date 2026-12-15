@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, Eye, Plus, Sparkles } from 'lucide-react';
+import { Clock, Eye, Heart, Plus, Sparkles } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
 import { formatCop } from '../utils/menu';
 
 interface DishCardProps {
   readonly dish: Dish;
+  readonly isFavorite?: boolean;
+  readonly onToggleFavorite?: (dishId: string) => void;
   readonly onInspect: (dish: Dish) => void;
   readonly onAddToCart: (dish: Dish, sourceImageEl: HTMLImageElement | null) => void;
 }
@@ -16,13 +18,24 @@ const ASPECT_CLASS = {
   wide: 'aspect-[4/3]',
 } as const;
 
-export function DishCard({ dish, onInspect, onAddToCart }: DishCardProps) {
+export function DishCard({
+  dish,
+  isFavorite = false,
+  onToggleFavorite,
+  onInspect,
+  onAddToCart,
+}: DishCardProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [hovered, setHovered] = useState(false);
 
   const handleQuickAdd = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     onAddToCart(dish, imgRef.current);
+  };
+
+  const handleFavoriteClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    onToggleFavorite?.(dish.id);
   };
 
   return (
@@ -59,12 +72,37 @@ export function DishCard({ dish, onInspect, onAddToCart }: DishCardProps) {
           <span className="rounded-full bg-[#141A16]/75 px-3 py-1 text-xs font-medium text-[#FAF8F3] backdrop-blur-md">
             {dish.category}
           </span>
-          {dish.tags.includes('Chef') && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#C97A16] px-2.5 py-1 text-xs font-semibold text-[#141A16] shadow-sm">
-              <Sparkles className="h-3 w-3" />
-              Chef
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {dish.tags.includes('Chef') && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#C97A16] px-2.5 py-1 text-xs font-semibold text-[#141A16] shadow-sm">
+                <Sparkles className="h-3 w-3" />
+                Chef
+              </span>
+            )}
+            {onToggleFavorite && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.85 }}
+                onClick={handleFavoriteClick}
+                aria-label={
+                  isFavorite
+                    ? `Quitar ${dish.name} de favoritos`
+                    : `Guardar ${dish.name} en favoritos`
+                }
+                aria-pressed={isFavorite}
+                data-testid={`favorite-dish-${dish.id}`}
+                className={`flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer ${
+                  isFavorite
+                    ? 'bg-[#C97A16] text-[#141A16] shadow-sm'
+                    : 'bg-[#141A16]/70 text-[#FAF8F3] hover:bg-[#141A16] hover:text-[#E5A243]'
+                }`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`}
+                />
+              </motion.button>
+            )}
+          </div>
         </div>
 
         {/* Rich interactive hover preview panel */}

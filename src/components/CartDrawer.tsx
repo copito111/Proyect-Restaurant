@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { CartItem, OrderMode, SubmittedOrder } from '../types/restaurant';
 import { calculateCartSummary, formatCop } from '../utils/menu';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface CartDrawerProps {
   readonly open: boolean;
@@ -21,6 +22,7 @@ interface CartDrawerProps {
   readonly onUpdateQuantity: (dishId: string, note: string, delta: number) => void;
   readonly onRemoveItem: (dishId: string, note: string) => void;
   readonly onClearCart: () => void;
+  readonly onOrderSubmitted?: (order: SubmittedOrder) => void;
 }
 
 const TIP_OPTIONS = [0, 5, 10, 15] as const;
@@ -32,12 +34,15 @@ export function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
+  onOrderSubmitted,
 }: CartDrawerProps) {
   const [mode, setMode] = useState<OrderMode>('mesa');
   const [tipPercent, setTipPercent] = useState<number>(10);
   const [customerName, setCustomerName] = useState('');
   const [tableOrAddress, setTableOrAddress] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
+
+  useEscapeKey(open, onClose);
 
   const summary = calculateCartSummary(items, mode, tipPercent);
 
@@ -61,8 +66,10 @@ export function CartDrawer({
         hour: '2-digit',
         minute: '2-digit',
       }),
+      status: 'recibido',
     };
     setSubmittedOrder(order);
+    onOrderSubmitted?.(order);
     onClearCart();
   };
 
@@ -90,6 +97,7 @@ export function CartDrawer({
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
             aria-label="Panel del carrito"
+            aria-modal="true"
             className="flex h-full w-full max-w-md flex-col bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             {/* Header */}
@@ -189,6 +197,7 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => setMode('mesa')}
+                      aria-pressed={mode === 'mesa'}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         mode === 'mesa'
                           ? 'bg-[#141A16] text-[#FAF8F3] shadow-sm'
@@ -201,6 +210,7 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => setMode('domicilio')}
+                      aria-pressed={mode === 'domicilio'}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
                         mode === 'domicilio'
                           ? 'bg-[#141A16] text-[#FAF8F3] shadow-sm'
@@ -293,6 +303,7 @@ export function CartDrawer({
                           key={pct}
                           type="button"
                           onClick={() => setTipPercent(pct)}
+                          aria-pressed={tipPercent === pct}
                           className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                             tipPercent === pct
                               ? 'bg-[#C97A16] text-[#141A16]'

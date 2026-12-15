@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import type { DietaryTag, Dish, DishCategory } from '../types/restaurant';
+import { ArrowUpDown, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
+import type {
+  DietaryTag,
+  Dish,
+  DishCategory,
+  MenuSortOption,
+} from '../types/restaurant';
 import { DISH_CATEGORIES } from '../data/dishes';
-import { distributeMasonryColumns, filterDishes } from '../utils/menu';
+import {
+  distributeMasonryColumns,
+  filterDishes,
+  sortDishes,
+} from '../utils/menu';
+import { useFavorites } from '../hooks/useFavorites';
 import { DishCard } from './DishCard';
 
 interface MasonryMenuProps {
@@ -18,6 +28,13 @@ const DIETARY_FILTERS: readonly ('Todos' | DietaryTag)[] = [
   'Sin gluten',
   'Vegetariano',
   'Ahumado',
+];
+
+const SORT_OPTIONS: readonly { value: MenuSortOption; label: string }[] = [
+  { value: 'recommended', label: 'Recomendados' },
+  { value: 'price-asc', label: 'Menor precio' },
+  { value: 'price-desc', label: 'Mayor precio' },
+  { value: 'prep-asc', label: 'Más rápido' },
 ];
 
 function useMasonryColumns(): number {
@@ -47,19 +64,29 @@ export function MasonryMenu({
   const [category, setCategory] = useState<'Todos' | DishCategory>('Todos');
   const [tag, setTag] = useState<'Todos' | DietaryTag>('Todos');
   const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<MenuSortOption>('recommended');
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
   const columnCount = useMasonryColumns();
 
-  const filtered = useMemo(
-    () => filterDishes(dishes, { category, tag, query }),
-    [dishes, category, tag, query],
-  );
+  const filtered = useMemo(() => {
+    const base = filterDishes(dishes, { category, tag, query });
+    const withFavs = onlyFavorites
+      ? base.filter((dish) => favoriteIds.includes(dish.id))
+      : base;
+    return sortDishes(withFavs, sortBy);
+  }, [dishes, category, tag, query, onlyFavorites, favoriteIds, sortBy]);
 
   const columns = useMemo(
     () => distributeMasonryColumns(filtered, columnCount),
     [filtered, columnCount],
   );
 
-  const hasFilters = category !== 'Todos' || tag !== 'Todos' || query.trim() !== '';
+  const hasFilters =
+    category !== 'Todos' ||
+    tag !== 'Todos' ||
+    query.trim() !== '' ||
+    onlyFavorites;
 
   return (
     <section id="carta" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -75,27 +102,46 @@ export function MasonryMenu({
           </p>
         </div>
 
-        {/* Search input */}
-        <div className="relative w-full md:w-72">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C665E]" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar plato o ingrediente..."
-            aria-label="Buscar plato o ingrediente"
-            className="w-full rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-9 text-sm text-[#141A16] placeholder:text-[#7D877F] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C665E] hover:text-[#141A16] cursor-pointer"
+        {/* Search and sort controls */}
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row md:w-auto">
+          <div className="relative w-full sm:w-64 md:w-72">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C665E]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar plato o ingrediente..."
+              aria-label="Buscar plato o ingrediente"
+              className="w-full rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-9 text-sm text-[#141A16] placeholder:text-[#7D877F] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C665E] hover:text-[#141A16] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="relative flex items-center">
+            <ArrowUpDown className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#5C665E]" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as MenuSortOption)}
+              aria-label="Ordenar platos"
+              data-testid="menu-sort-select"
+              className="w-full appearance-none rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-9 pr-8 text-sm font-medium text-[#141A16] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20 cursor-pointer sm:w-48"
             >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -155,6 +201,24 @@ export function MasonryMenu({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setOnlyFavorites((prev) => !prev)}
+            aria-pressed={onlyFavorites}
+            data-testid="filter-favorites-button"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+              onlyFavorites
+                ? 'bg-[#141A16] text-[#FAF8F3] font-semibold'
+                : 'bg-[#F2ECE0] text-[#3F4A42] hover:bg-[#E7DEC9]'
+            }`}
+          >
+            <Heart
+              className={`h-3 w-3 ${
+                onlyFavorites ? 'fill-[#C97A16] text-[#C97A16]' : ''
+              }`}
+            />
+            Favoritos ({favoriteIds.length})
+          </button>
         </div>
       </div>
 
@@ -175,6 +239,7 @@ export function MasonryMenu({
                   setCategory('Todos');
                   setTag('Todos');
                   setQuery('');
+                  setOnlyFavorites(false);
                 }}
                 className="mt-5 rounded-full bg-[#141A16] px-5 py-2.5 text-sm font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
               >
@@ -198,6 +263,8 @@ export function MasonryMenu({
                       <DishCard
                         key={dish.id}
                         dish={dish}
+                        isFavorite={isFavorite(dish.id)}
+                        onToggleFavorite={toggleFavorite}
                         onInspect={onInspectDish}
                         onAddToCart={onAddToCart}
                       />
