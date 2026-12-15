@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { KitchenStatus, SubmittedOrder } from '../types/restaurant';
+import type {
+  KitchenStatus,
+  OrderDecision,
+  SubmittedOrder,
+} from '../types/restaurant';
 
 const ORDERS_STORAGE_KEY = 'brasa-olivo.orders.v1';
 
@@ -19,6 +23,7 @@ function readInitialOrders(): SubmittedOrder[] {
     return (parsed as SubmittedOrder[]).map((order) => ({
       ...order,
       status: order.status ?? 'recibido',
+      adminDecision: order.adminDecision ?? 'pendiente',
     }));
   } catch {
     return [];
@@ -29,7 +34,11 @@ export function addSubmittedOrder(
   orders: readonly SubmittedOrder[],
   order: SubmittedOrder,
 ): SubmittedOrder[] {
-  return [order, ...orders].slice(0, 20);
+  const normalized: SubmittedOrder = {
+    ...order,
+    adminDecision: order.adminDecision ?? 'pendiente',
+  };
+  return [normalized, ...orders].slice(0, 30);
 }
 
 export function setOrderStatus(
@@ -52,6 +61,75 @@ export function advanceOrderStatus(
     const nextIdx = Math.min(STATUS_SEQUENCE.length - 1, currentIdx + 1);
     return { ...order, status: STATUS_SEQUENCE[nextIdx] };
   });
+}
+
+export function confirmOrderEntry(
+  orders: readonly SubmittedOrder[],
+  code: string,
+  adminNote?: string,
+): SubmittedOrder[] {
+  return orders.map((order) => {
+    if (order.code !== code) return order;
+    const nextStatus: KitchenStatus =
+      order.status === 'recibido' ? 'en_brasas' : order.status;
+    return {
+      ...order,
+      adminDecision: 'confirmado',
+      status: nextStatus,
+      adminNote: adminNote !== undefined ? adminNote.trim() : order.adminNote,
+    };
+  });
+}
+
+export function rejectOrderEntry(
+  orders: readonly SubmittedOrder[],
+  code: string,
+  adminNote?: string,
+): SubmittedOrder[] {
+  return orders.map((order) =>
+    order.code === code
+      ? {
+          ...order,
+          adminDecision: 'rechazado',
+          adminNote: adminNote !== undefined ? adminNote.trim() : order.adminNote,
+        }
+      : order,
+  );
+}
+
+export interface OrderUpdatePatch {
+  readonly customerName?: string;
+  readonly tableOrAddress?: string;
+  readonly adminNote?: string;
+  readonly status?: KitchenStatus;
+  readonly adminDecision?: OrderDecision;
+}
+
+export function updateOrderEntry(
+  orders: readonly SubmittedOrder[],
+  code: string,
+  patch: OrderUpdatePatch,
+): SubmittedOrder[] {
+  return orders.map((order) =>
+    order.code === code
+      ? {
+          ...order,
+          customerName: patch.customerName?.trim() || order.customerName,
+          tableOrAddress: patch.tableOrAddress?.trim() || order.tableOrAddress,
+          adminNote:
+            patch.adminNote !== undefined ? patch.adminNote.trim() : order.adminNote,
+          status: patch.status ?? order.status,
+          adminDecision: patch.adminDecision ?? order.adminDecision,
+        }
+      : order,
+  );
+}
+
+export function deleteOrderEntry(
+  orders: readonly SubmittedOrder[],
+  code: string,
+): SubmittedOrder[] {
+  return orders.filter((order) => order.code !== code);
 }
 
 export function useOrderHistory() {
@@ -77,10 +155,30 @@ export function useOrderHistory() {
     setOrders((prev) => advanceOrderStatus(prev, code));
   }, []);
 
+  const confirmOrder = useCallback((code: string, adminNote?: string) => {
+    setOrders((prev) => confirmOrderEntry(prev, code, adminNote));
+  }, []);
+
+  const rejectOrder = useCallback((code: string, adminNote?: string) => {
+    setOrders((prev) => rejectOrderEntry(prev, code, adminNote));
+  }, []);
+
+  const updateOrder = useCallback((code: string, patch: OrderUpdatePatch) => {
+    setOrders((prev) => updateOrderEntry(prev, code, patch));
+  }, []);
+
+  const deleteOrder = useCallback((code: string) => {
+    setOrders((prev) => deleteOrderEntry(prev, code));
+  }, []);
+
   return {
     orders,
     addOrder,
     updateStatus,
     advanceStatus,
+    confirmOrder,
+    rejectOrder,
+    updateOrder,
+    deleteOrder,
   };
 }

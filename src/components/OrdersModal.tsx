@@ -128,7 +128,7 @@ export function OrdersModal({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#1B2620]/10 pb-3">
                           <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-display text-xl font-semibold text-[#141A16]">
                                 {order.code}
                               </span>
@@ -137,11 +137,31 @@ export function OrdersModal({
                                   ? `En mesa · ${order.tableOrAddress}`
                                   : `Domicilio · ${order.tableOrAddress}`}
                               </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  order.adminDecision === 'confirmado'
+                                    ? 'bg-[#2F6B4F]/15 text-[#2F6B4F]'
+                                    : order.adminDecision === 'rechazado'
+                                      ? 'bg-red-100 text-red-700'
+                                      : 'bg-[#C97A16]/15 text-[#A55F0A]'
+                                }`}
+                              >
+                                {order.adminDecision === 'confirmado'
+                                  ? 'Confirmado por Admin'
+                                  : order.adminDecision === 'rechazado'
+                                    ? 'Rechazado'
+                                    : 'Pendiente de confirmación'}
+                              </span>
                             </div>
                             <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#5C665E]">
                               <Clock className="h-3.5 w-3.5 text-[#C97A16]" />
                               {order.createdAt} · {order.customerName}
                             </p>
+                            {order.adminNote && (
+                              <p className="mt-1 text-xs font-medium text-[#2F6B4F]">
+                                Nota: {order.adminNote}
+                              </p>
+                            )}
                           </div>
 
                           <div className="text-right">

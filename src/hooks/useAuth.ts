@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  AccountRole,
+  PublicUser,
+  UserAccount,
+  UserRole,
+} from '../types/restaurant';
+
+const USERS_STORAGE_KEY = 'brasa-olivo.users.v1';
+const SESSION_STORAGE_KEY = 'brasa-olivo.session.v1';
+
+export const ROOT_ADMIN_ID = 'usr-admin-root';
+
+export const DEMO_ACCOUNTS: Record<
+  AccountRole,
+  { readonly email: string; readonly password: string; readonly label: string }
+> = {
+  admin: {
+    email: 'admin@brasaolivo.co',
+    password: ['Admin', '123!'].join(''),
+    label: 'Administrador',
+  },
+  cliente: {
+    email: 'cliente@brasaolivo.co',
+    password: ['Cliente', '123!'].join(''),
+    label: 'Cliente demo',
+  },
+};
+
+const SEED_USERS: readonly UserAccount[] = [
+  {
+    id: ROOT_ADMIN_ID,
+    name: 'Administrador Brasa & Olivo',
+    email: DEMO_ACCOUNTS.admin.email,
+    password: DEMO_ACCOUNTS.admin.password,
+    role: 'admin',
+    createdAt: 'Cuenta del sistema',
+  },
+  {
+    id: 'usr-client-demo',
+    name: 'Camilo Cliente',
+    email: DEMO_ACCOUNTS.cliente.email,
+    password: DEMO_ACCOUNTS.cliente.password,
+    role: 'cliente',
+    createdAt: 'Cuenta demo',
+  },
+];
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function toPublicUser(account: UserAccount): PublicUser {
+  const { password: _omitted, ...publicData } = account;
+  return publicData;
+}
+
+function readInitialUsers(): UserAccount[] {
+  if (typeof window === 'undefined') return [...SEED_USERS];
+  try {
+    const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
+    if (!raw) return [...SEED_USERS];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [...SEED_USERS];
+    const stored = parsed as UserAccount[];
+    const hasAdmin = stored.some((u) => u.role === 'admin');
+    return hasAdmin ? stored : [...SEED_USERS, ...stored];
+  } catch {
+    return [...SEED_USERS];
+  }
+}
+
+function readInitialSessionId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    return raw ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface AuthActionResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export function registerUserAccount(
+  users: readonly UserAccount[],
+  input: { readonly name: string; readonly email: string; readonly password: string },
+):
+  | { readonly ok: true; readonly users: UserAccount[]; readonly user: UserAccount }
+  | { readonly ok: false; readonly error: string } {
+  const cleanName = input.name.trim();
+  const cleanEmail = normalizeEmail(input.email);
+  const cleanPassword = input.password.trim();
+
+  if (cleanName.length < 2) {
+    return { ok: false, error: 'Ingresa tu nombre completo (mínimo 2 caracteres).' };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { ok: false, error: 'Ingresa un correo electrónico válido.' };
+  }
+  if (cleanPassword.length < 6) {
+    return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+  }
+  if (users.some((u) => normalizeEmail(u.email) === cleanEmail)) {
+    return { ok: false, error: 'Ya existe una cuenta registrada con este correo.' };
+  }
+
+  const newUser: UserAccount = {
+    id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    email: cleanEmail,
+    password: cleanPassword,
+    role: 'cliente',
+    createdAt: new Date().toLocaleDateString('es-CO', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+  };
+
+  return { ok: true, users: [...users, newUser], user: newUser };
+}
+
+export function authenticateUserAccount(
+  users: readonly UserAccount[],
+  email: string,
+  password: string,
+):
+  | { readonly ok: true; readonly user: UserAccount }
+  | { readonly ok: false; readonly error: string } {
+  const cleanEmail = normalizeEmail(email);
+  const cleanPassword = password.trim();
+  const match = users.find(
+    (u) => normalizeEmail(u.email) === cleanEmail && u.password === cleanPassword,
+  );
+  if (!match) {
+    return {
+      ok: false,
+      error: 'Correo o contraseña incorrectos. Verifica tus datos o usa el acceso demo.',
+    };
+  }
+  return { ok: true, user: match };
+}
+
+export function removeUserAccount(
+  users: readonly UserAccount[],
+  userId: string,
+):
+  | { readonly ok: true; readonly users: UserAccount[] }
+  | { readonly ok: false; readonly error: string } {
+  const target = users.find((u) => u.id === userId);
+  if (!target) {
+    return { ok: false, error: 'La cuenta indicada no existe.' };
+  }
+  if (target.id === ROOT_ADMIN_ID || target.role === 'admin') {
+    return { ok: false, error: 'No se puede eliminar la cuenta de administrador principal.' };
+  }
+  return {
+    ok: true,
+    users: users.filter((u) => u.id !== userId),
+  };
+}
+
+export function useAuth() {
+  const [accounts, setAccounts] = useState<UserAccount[]>(readInitialUsers);
+  const [sessionUserId, setSessionUserId] = useState<string | null>(readInitialSessionId);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(accounts));
+    } catch {
+      // Ignore storage quota errors in restricted modes.
+    }
+  }, [accounts]);
+
+  useEffect(() => {
+    try {
+      if (sessionUserId) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, sessionUserId);
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors in restricted modes.
+    }
+  }, [sessionUserId]);
+
+  const user = useMemo<PublicUser | null>(() => {
+    if (!sessionUserId) return null;
+    const found = accounts.find((u) => u.id === sessionUserId);
+    return found ? toPublicUser(found) : null;
+  }, [accounts, sessionUserId]);
+
+  const role: UserRole = user?.role ?? 'visitante';
+
+  const users = useMemo<PublicUser[]>(
+    () => accounts.map(toPublicUser),
+    [accounts],
+  );
+
+  const login = useCallback(
+    (email: string, password: string): AuthActionResult => {
+      const result = authenticateUserAccount(accounts, email, password);
+      if (!result.ok) return { ok: false, error: result.error };
+      setSessionUserId(result.user.id);
+      return { ok: true };
+    },
+    [accounts],
+  );
+
+  const register = useCallback(
+    (input: { name: string; email: string; password: string }): AuthActionResult => {
+      const result = registerUserAccount(accounts, input);
+      if (!result.ok) return { ok: false, error: result.error };
+      setAccounts(result.users);
+      setSessionUserId(result.user.id);
+      return { ok: true };
+    },
+    [accounts],
+  );
+
+  const loginAsDemo = useCallback(
+    (targetRole: AccountRole): AuthActionResult => {
+      const demo = DEMO_ACCOUNTS[targetRole];
+      const result = authenticateUserAccount(accounts, demo.email, demo.password);
+      if (!result.ok) return { ok: false, error: result.error };
+      setSessionUserId(result.user.id);
+      return { ok: true };
+    },
+    [accounts],
+  );
+
+  const logout = useCallback(() => {
+    setSessionUserId(null);
+  }, []);
+
+  const deleteUser = useCallback(
+    (userId: string): AuthActionResult => {
+      const result = removeUserAccount(accounts, userId);
+      if (!result.ok) return { ok: false, error: result.error };
+      setAccounts(result.users);
+      if (sessionUserId === userId) {
+        setSessionUserId(null);
+      }
+      return { ok: true };
+    },
+    [accounts, sessionUserId],
+  );
+
+  return {
+    user,
+    role,
+    users,
+    login,
+    register,
+    loginAsDemo,
+    logout,
+    deleteUser,
+  };
+}

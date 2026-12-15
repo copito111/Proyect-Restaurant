@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { DISHES } from './data/dishes';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dish, FlyingDish } from './types/restaurant';
+import { useAuth } from './hooks/useAuth';
+import { useDishes } from './hooks/useDishes';
 import { useCart } from './hooks/useCart';
 import { useOrderHistory } from './hooks/useOrderHistory';
 import { Navbar } from './components/Navbar';
@@ -12,13 +13,32 @@ import { FlyToCartLayer } from './components/FlyToCartLayer';
 import { CartDrawer } from './components/CartDrawer';
 import { ReservationModal } from './components/ReservationModal';
 import { OrdersModal } from './components/OrdersModal';
+import { SideMenuDrawer } from './components/SideMenuDrawer';
+import { AuthModal } from './components/AuthModal';
+import { AdminDashboardModal } from './components/AdminDashboardModal';
 import { CartToast } from './components/CartToast';
 import { MobileCartBar } from './components/MobileCartBar';
 
 export default function App() {
+  const { user, role, users, login, register, loginAsDemo, logout, deleteUser } =
+    useAuth();
+  const { dishes, createDish, updateDish, deleteDish, resetCatalog } = useDishes();
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
-  const { orders, addOrder, updateStatus } = useOrderHistory();
+  const {
+    orders,
+    addOrder,
+    updateStatus,
+    confirmOrder,
+    rejectOrder,
+    updateOrder,
+    deleteOrder,
+  } = useOrderHistory();
+
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [adminOpen, setAdminOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [reservationOpen, setReservationOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
@@ -27,6 +47,22 @@ export default function App() {
   const [toastDish, setToastDish] = useState<Dish | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const visibleOrders = useMemo(() => {
+    if (role === 'cliente' && user) {
+      return orders.filter(
+        (order) => !order.customerEmail || order.customerEmail === user.email,
+      );
+    }
+    return orders;
+  }, [orders, role, user]);
+
+  const pendingOrdersCount = useMemo(
+    () =>
+      orders.filter((order) => (order.adminDecision ?? 'pendiente') === 'pendiente')
+        .length,
+    [orders],
+  );
 
   const totalItems = items.reduce((sum, entry) => sum + entry.quantity, 0);
   const subtotal = items.reduce(
@@ -50,6 +86,11 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastDish(null);
     }, 2600);
+  }, []);
+
+  const openAuthModal = useCallback((mode: 'login' | 'register') => {
+    setAuthMode(mode);
+    setAuthOpen(true);
   }, []);
 
   const launchToCart = useCallback(
@@ -90,16 +131,22 @@ export default function App() {
     <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
       <Navbar
         cartCount={totalItems}
-        ordersCount={orders.length}
+        ordersCount={visibleOrders.length}
+        pendingOrdersCount={pendingOrdersCount}
+        user={user}
+        role={role}
         cartImpactTick={impactTick}
         cartButtonRef={cartButtonRef}
+        onOpenSideMenu={() => setSideMenuOpen(true)}
+        onOpenAuth={() => openAuthModal('login')}
+        onOpenAdmin={() => setAdminOpen(true)}
         onOpenCart={() => setCartOpen(true)}
         onOpenReservation={() => setReservationOpen(true)}
         onOpenOrders={() => setOrdersOpen(true)}
       />
       <Hero onOpenReservation={() => setReservationOpen(true)} />
       <MasonryMenu
-        dishes={DISHES}
+        dishes={dishes}
         cartQuantities={cartQuantities}
         onInspectDish={setSelectedDish}
         onAddToCart={(dish, img) => launchToCart(dish, '', img)}
@@ -120,10 +167,56 @@ export default function App() {
         subtotal={subtotal}
         onOpenCart={() => setCartOpen(true)}
       />
+      <SideMenuDrawer
+        open={sideMenuOpen}
+        user={user}
+        role={role}
+        dishCount={dishes.length}
+        cartCount={totalItems}
+        ordersCount={visibleOrders.length}
+        pendingOrdersCount={pendingOrdersCount}
+        onClose={() => setSideMenuOpen(false)}
+        onOpenAuth={openAuthModal}
+        onLogout={() => {
+          logout();
+          setAdminOpen(false);
+        }}
+        onOpenAdmin={() => setAdminOpen(true)}
+        onOpenOrders={() => setOrdersOpen(true)}
+        onOpenCart={() => setCartOpen(true)}
+        onOpenReservation={() => setReservationOpen(true)}
+      />
+      <AuthModal
+        open={authOpen}
+        initialMode={authMode}
+        onClose={() => setAuthOpen(false)}
+        onLogin={login}
+        onRegister={register}
+        onLoginDemo={loginAsDemo}
+      />
+      <AdminDashboardModal
+        open={adminOpen && role === 'admin'}
+        orders={orders}
+        dishes={dishes}
+        users={users}
+        onClose={() => setAdminOpen(false)}
+        onCreateOrder={addOrder}
+        onConfirmOrder={confirmOrder}
+        onRejectOrder={rejectOrder}
+        onUpdateOrder={updateOrder}
+        onDeleteOrder={deleteOrder}
+        onCreateDish={createDish}
+        onUpdateDish={updateDish}
+        onDeleteDish={deleteDish}
+        onResetCatalog={resetCatalog}
+        onDeleteUser={deleteUser}
+      />
       <CartDrawer
         open={cartOpen}
         items={items}
-        catalog={DISHES}
+        catalog={dishes}
+        defaultCustomerName={user?.name ?? ''}
+        customerEmail={user?.email}
         onClose={() => setCartOpen(false)}
         onQuickAdd={(dish) => addItem(dish, '')}
         onUpdateQuantity={updateQuantity}
@@ -137,7 +230,7 @@ export default function App() {
       />
       <OrdersModal
         open={ordersOpen}
-        orders={orders}
+        orders={visibleOrders}
         onClose={() => setOrdersOpen(false)}
         onUpdateStatus={updateStatus}
       />
