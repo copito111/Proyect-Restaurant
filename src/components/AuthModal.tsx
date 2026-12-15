@@ -1,26 +1,42 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
   Eye,
   EyeOff,
   Flame,
+  KeyRound,
   Lock,
-  LogIn,
   Mail,
+  ShieldAlert,
   ShieldCheck,
+  Sparkles,
   User,
-  UserPlus,
   X,
 } from 'lucide-react';
 import type { AccountRole } from '../types/restaurant';
 import { DEMO_ACCOUNTS, type AuthActionResult } from '../hooks/useAuth';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import {
+  evaluatePasswordStrength,
+  validateEmailField,
+  validateLoginForm,
+  validateNameField,
+  validateRegisterForm,
+} from '../utils/authValidation';
 
 interface AuthModalProps {
   readonly open: boolean;
   readonly initialMode: 'login' | 'register';
   readonly onClose: () => void;
-  readonly onLogin: (email: string, password: string) => AuthActionResult;
+  readonly onLogin: (
+    email: string,
+    password: string,
+    rememberMe?: boolean,
+  ) => AuthActionResult;
   readonly onRegister: (input: {
     name: string;
     email: string;
@@ -28,6 +44,18 @@ interface AuthModalProps {
   }) => AuthActionResult;
   readonly onLoginDemo: (role: AccountRole) => AuthActionResult;
 }
+
+type FieldName = 'name' | 'email' | 'password' | 'confirmPassword' | 'acceptTerms';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 30;
+
+const STRENGTH_BAR_COLORS: Record<'vacia' | 'debil' | 'media' | 'fuerte', string> = {
+  vacia: 'bg-[#E5DEC9]',
+  debil: 'bg-[#D92D20]',
+  media: 'bg-[#C97A16]',
+  fuerte: 'bg-[#2F6B4F]',
+};
 
 export function AuthModal({
   open,
@@ -41,52 +69,189 @@ export function AuthModal({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoverySent, setRecoverySent] = useState(false);
 
   useEscapeKey(open, onClose);
 
   useEffect(() => {
     if (open) {
       setMode(initialMode);
-      setError(null);
+      setServerError(null);
+      setSubmitted(false);
+      setTouched({});
+      setRecoveryOpen(false);
+      setRecoverySent(false);
     }
   }, [open, initialMode]);
 
-  const resetFields = () => {
+  useEffect(() => {
+    if (lockSecondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setLockSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setFailedAttempts(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockSecondsLeft]);
+
+  const strength = evaluatePasswordStrength(password);
+
+  const loginErrors = validateLoginForm({ email, password });
+  const registerErrors = validateRegisterForm({
+    name,
+    email,
+    password,
+    confirmPassword,
+    acceptTerms,
+  });
+
+  const activeErrors = mode === 'login' ? loginErrors : registerErrors;
+
+  const showError = (field: FieldName): string | undefined => {
+    if (!submitted && !touched[field]) return undefined;
+    return (activeErrors as Record<string, string | undefined>)[field];
+  };
+
+  const isFieldValid = (field: FieldName): boolean => {
+    if (!touched[field] && !submitted) return false;
+    if (field === 'name') return Boolean(name.trim()) && !validateNameField(name);
+    if (field === 'email') return Boolean(email.trim()) && !validateEmailField(email);
+    if (field === 'confirmPassword') {
+      return Boolean(confirmPassword) && password === confirmPassword;
+    }
+    return false;
+  };
+
+  const markTouched = (field: FieldName) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const handleCapsLock = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof event.getModifierState === 'function') {
+      setCapsLockOn(event.getModifierState('CapsLock'));
+    }
+  };
+
+  const resetAllFields = () => {
     setName('');
     setEmail('');
     setPassword('');
-    setError(null);
+    setConfirmPassword('');
+    setAcceptTerms(false);
+    setTouched({});
+    setSubmitted(false);
+    setServerError(null);
+    setRecoveryOpen(false);
+    setRecoverySent(false);
+  };
+
+  const switchMode = (nextMode: 'login' | 'register') => {
+    setMode(nextMode);
+    setSubmitted(false);
+    setTouched({});
+    setServerError(null);
+    setRecoveryOpen(false);
+    setRecoverySent(false);
   };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    setError(null);
+    setSubmitted(true);
+    setServerError(null);
 
-    const result =
-      mode === 'login'
-        ? onLogin(email, password)
-        : onRegister({ name, email, password });
-
-    if (!result.ok) {
-      setError(result.error ?? 'No fue posible completar la acción.');
+    if (mode === 'login' && lockSecondsLeft > 0) {
+      setServerError(
+        `Demasiados intentos fallidos. Espera ${lockSecondsLeft}s antes de volver a intentar.`,
+      );
       return;
     }
 
-    resetFields();
+    if (Object.keys(activeErrors).length > 0) {
+      return;
+    }
+
+    if (mode === 'login') {
+      const result = onLogin(email, password, rememberMe);
+      if (!result.ok) {
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
+          setLockSecondsLeft(LOCKOUT_SECONDS);
+          setServerError(
+            `Cuenta bloqueada temporalmente por seguridad (${LOCKOUT_SECONDS}s) tras ${MAX_FAILED_ATTEMPTS} intentos fallidos.`,
+          );
+        } else {
+          const remaining = MAX_FAILED_ATTEMPTS - nextAttempts;
+          setServerError(
+            nextAttempts >= 3
+              ? `${result.error} Te quedan ${remaining} ${remaining === 1 ? 'intento' : 'intentos'}.`
+              : result.error ?? 'Credenciales inválidas.',
+          );
+        }
+        return;
+      }
+      setFailedAttempts(0);
+      resetAllFields();
+      onClose();
+      return;
+    }
+
+    const result = onRegister({ name, email, password });
+    if (!result.ok) {
+      setServerError(result.error ?? 'No fue posible crear la cuenta.');
+      return;
+    }
+
+    resetAllFields();
     onClose();
   };
 
   const handleDemoAccess = (target: AccountRole) => {
     const result = onLoginDemo(target);
     if (!result.ok) {
-      setError(result.error ?? 'No fue posible acceder con la cuenta demo.');
+      setServerError(result.error ?? 'No fue posible acceder con la cuenta demo.');
       return;
     }
-    resetFields();
+    setFailedAttempts(0);
+    setLockSecondsLeft(0);
+    resetAllFields();
     onClose();
   };
+
+  const handleRecovery = () => {
+    const emailErr = validateEmailField(email);
+    if (emailErr) {
+      markTouched('email');
+      setServerError('Escribe tu correo válido arriba para enviarte el enlace de recuperación.');
+      return;
+    }
+    setServerError(null);
+    setRecoverySent(true);
+  };
+
+  const nameError = showError('name');
+  const emailError = showError('email');
+  const passwordError = showError('password');
+  const confirmError = showError('confirmPassword');
+  const termsError = showError('acceptTerms');
+  const strengthSegments =
+    strength.score === 0 ? 0 : strength.score <= 2 ? 1 : strength.score === 3 ? 2 : strength.score === 4 ? 3 : 4;
 
   return (
     <AnimatePresence>
@@ -95,156 +260,319 @@ export function AuthModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141A16]/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D120F]/80 p-3 sm:p-5 backdrop-blur-md"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta cliente'}
             data-testid="auth-modal"
-            className="relative w-full max-w-md overflow-hidden rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="relative grid max-h-[92vh] w-full max-w-[860px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/15 lg:grid-cols-[0.92fr_1.08fr]"
           >
-            {/* Header */}
-            <div className="bg-[#141A16] px-6 py-5 text-[#FAF8F3]">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#C97A16]/20 text-[#E5A243]">
+            {/* Left Editorial Showcase Panel (Desktop) */}
+            <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#141A16] p-8 text-[#FAF8F3] lg:flex">
+              <img
+                src={
+                  mode === 'login'
+                    ? '/dishes/negroni-ahumado.jpg'
+                    : '/dishes/picanha-brasa.jpg'
+                }
+                alt="Experiencia gastronómica Brasa y Olivo"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-opacity duration-500"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D120F] via-[#141A16]/80 to-[#141A16]/55" />
+
+              {/* Top Brand Pill */}
+              <div className="relative z-10 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/25 text-[#F2BA68] ring-1 ring-[#C97A16]/50 backdrop-blur-sm">
+                  <Flame className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-display text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
+                    Brasa &amp; Olivo
+                  </p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9D1CB]">
+                    Cocina de fuego y autor
+                  </p>
+                </div>
+              </div>
+
+              {/* Center Editorial Copy */}
+              <div className="relative z-10 my-auto py-8">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5A243]/35 bg-[#141A16]/65 px-3 py-1 text-[11px] font-semibold text-[#F2BA68] backdrop-blur-sm">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {mode === 'login' ? 'Acceso a tu mesa' : 'Membresía sin costo'}
+                </span>
+                <h2 className="font-display mt-4 text-3xl font-semibold leading-[1.12] tracking-tight text-[#FAF8F3] [text-wrap:balance]">
+                  {mode === 'login'
+                    ? 'Tu mesa y tus pedidos, siempre sincronizados.'
+                    : 'Crea tu cuenta y vive la carta sin fricción.'}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#CBD3CD] [text-wrap:pretty]">
+                  {mode === 'login'
+                    ? 'Sigue cada comanda en tiempo real desde que la administración la confirma hasta que sale de la brasa.'
+                    : 'Guarda tus platos favoritos, recibe confirmación inmediata de cocina y repite tus órdenes favoritas.'}
+                </p>
+
+                <ul className="mt-6 space-y-2.5 text-xs text-[#E4EAE5]">
+                  <li className="flex items-center gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F6B4F]/40 text-[#98D9B6] ring-1 ring-[#2F6B4F]/70">
+                      <Check className="h-3 w-3" />
+                    </span>
+                    Seguimiento en vivo de confirmación y cocina
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F6B4F]/40 text-[#98D9B6] ring-1 ring-[#2F6B4F]/70">
+                      <Check className="h-3 w-3" />
+                    </span>
+                    Checkout rápido con tus datos prellenados
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2F6B4F]/40 text-[#98D9B6] ring-1 ring-[#2F6B4F]/70">
+                      <Check className="h-3 w-3" />
+                    </span>
+                    Acceso por rol: Visitante, Cliente y Administrador
+                  </li>
+                </ul>
+              </div>
+
+              {/* Bottom Trust Footnote */}
+              <div className="relative z-10 rounded-2xl border border-white/10 bg-black/35 px-4 py-3 backdrop-blur-sm">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#E4EAE5]">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#E5A243]" />
+                  <span>Validación de seguridad activa y control de sesiones</span>
+                </div>
+              </div>
+            </aside>
+
+            {/* Right Interactive Form Column */}
+            <div className="flex max-h-[92vh] flex-col overflow-y-auto bg-[#FAF8F3] p-6 sm:p-8">
+              {/* Top Mobile Brand + Close Button */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 lg:hidden">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141A16] text-[#E5A243]">
                     <Flame className="h-4 w-4" />
                   </span>
-                  <div>
-                    <h2 className="font-display text-xl font-semibold leading-none">
-                      {mode === 'login' ? 'Bienvenido de vuelta' : 'Únete a Brasa & Olivo'}
-                    </h2>
-                    <p className="mt-1 text-xs text-[#A8B2AA]">
-                      {mode === 'login'
-                        ? 'Accede como Cliente o Administrador'
-                        : 'Crea tu cuenta de cliente en segundos'}
-                    </p>
-                  </div>
+                  <span className="font-display text-base font-semibold text-[#141A16]">
+                    Brasa &amp; Olivo
+                  </span>
                 </div>
+
+                <div className="hidden lg:block">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6228]">
+                    Portal de acceso
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Cerrar ventana de acceso"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8C2BA] hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#1B2620]/10 bg-white text-[#4A554D] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#141A16] hover:text-[#FAF8F3] active:scale-95 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Mode Switch */}
-              <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-white/10 p-1">
+              {/* Segmented Switcher */}
+              <div className="mt-4 grid grid-cols-2 rounded-2xl bg-[#EFE9DC] p-1.5 ring-1 ring-[#1B2620]/6">
                 <button
                   type="button"
                   data-testid="auth-tab-login"
-                  onClick={() => {
-                    setMode('login');
-                    setError(null);
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  onClick={() => switchMode('login')}
+                  className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                     mode === 'login'
-                      ? 'bg-[#C97A16] text-[#141A16]'
-                      : 'text-[#D6DDD8] hover:text-white'
+                      ? 'text-[#FAF8F3]'
+                      : 'text-[#4C574F] hover:text-[#141A16]'
                   }`}
                 >
-                  <LogIn className="h-3.5 w-3.5" />
+                  {mode === 'login' && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
+                    />
+                  )}
                   Iniciar sesión
                 </button>
                 <button
                   type="button"
                   data-testid="auth-tab-register"
-                  onClick={() => {
-                    setMode('register');
-                    setError(null);
-                  }}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  onClick={() => switchMode('register')}
+                  className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
                     mode === 'register'
-                      ? 'bg-[#C97A16] text-[#141A16]'
-                      : 'text-[#D6DDD8] hover:text-white'
+                      ? 'text-[#FAF8F3]'
+                      : 'text-[#4C574F] hover:text-[#141A16]'
                   }`}
                 >
-                  <UserPlus className="h-3.5 w-3.5" />
-                  Registrarse
+                  {mode === 'register' && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
+                    />
+                  )}
+                  Crear cuenta
                 </button>
               </div>
-            </div>
 
-            {/* Form Body */}
-            <div className="p-6">
-              <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+              {/* Heading */}
+              <div className="mt-5">
+                <h3 className="font-display text-2xl font-semibold tracking-tight text-[#141A16] [text-wrap:balance]">
+                  {mode === 'login' ? 'Inicia sesión en tu cuenta' : 'Regístrate como cliente'}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#5C665E]">
+                  {mode === 'login'
+                    ? 'Ingresa con tu correo registrado como Cliente o Administrador.'
+                    : 'Completa tus datos con una contraseña segura para empezar.'}
+                </p>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+                {/* Full Name (Register only) */}
                 {mode === 'register' && (
                   <div>
                     <label
                       htmlFor="auth-name"
-                      className="block text-xs font-semibold text-[#3C473F]"
+                      className="block text-xs font-semibold text-[#2A352E]"
                     >
                       Nombre completo
                     </label>
-                    <div className="relative mt-1">
+                    <div className="relative mt-1.5">
                       <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
                       <input
                         id="auth-name"
                         type="text"
-                        required
+                        autoComplete="name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Ej: Laura Mendoza"
-                        className="w-full rounded-xl border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#141A16] placeholder:text-[#89928B] focus:border-[#C97A16] focus:outline-none"
+                        onBlur={() => markTouched('name')}
+                        aria-invalid={Boolean(nameError)}
+                        aria-describedby={nameError ? 'auth-name-error' : undefined}
+                        placeholder="Ej: Valeria Cruz Gómez"
+                        className={`h-11 w-full rounded-xl border bg-white pl-10 pr-10 text-sm text-[#141A16] placeholder:text-[#96A098] transition-[border-color,box-shadow] duration-150 focus:outline-none ${
+                          nameError
+                            ? 'border-[#D92D20] ring-3 ring-[#D92D20]/10'
+                            : 'border-[#1B2620]/15 focus:border-[#C97A16] focus:ring-3 focus:ring-[#C97A16]/15'
+                        }`}
                       />
+                      {nameError && (
+                        <AlertCircle className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D92D20]" />
+                      )}
+                      {!nameError && isFieldValid('name') && (
+                        <CheckCircle2 className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2F6B4F]" />
+                      )}
                     </div>
+                    {nameError && (
+                      <p
+                        id="auth-name-error"
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#B42318]"
+                      >
+                        {nameError}
+                      </p>
+                    )}
                   </div>
                 )}
 
+                {/* Email */}
                 <div>
                   <label
                     htmlFor="auth-email"
-                    className="block text-xs font-semibold text-[#3C473F]"
+                    className="block text-xs font-semibold text-[#2A352E]"
                   >
                     Correo electrónico
                   </label>
-                  <div className="relative mt-1">
+                  <div className="relative mt-1.5">
                     <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
                     <input
                       id="auth-email"
                       type="email"
-                      required
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="correo@ejemplo.com"
-                      className="w-full rounded-xl border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#141A16] placeholder:text-[#89928B] focus:border-[#C97A16] focus:outline-none"
+                      onBlur={() => markTouched('email')}
+                      aria-invalid={Boolean(emailError)}
+                      aria-describedby={emailError ? 'auth-email-error' : undefined}
+                      placeholder="tu.correo@ejemplo.com"
+                      className={`h-11 w-full rounded-xl border bg-white pl-10 pr-10 text-sm text-[#141A16] placeholder:text-[#96A098] transition-[border-color,box-shadow] duration-150 focus:outline-none ${
+                        emailError
+                          ? 'border-[#D92D20] ring-3 ring-[#D92D20]/10'
+                          : 'border-[#1B2620]/15 focus:border-[#C97A16] focus:ring-3 focus:ring-[#C97A16]/15'
+                      }`}
                     />
+                    {emailError && (
+                      <AlertCircle className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D92D20]" />
+                    )}
+                    {!emailError && isFieldValid('email') && (
+                      <CheckCircle2 className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#2F6B4F]" />
+                    )}
                   </div>
+                  {emailError && (
+                    <p
+                      id="auth-email-error"
+                      role="alert"
+                      className="mt-1 text-xs font-medium text-[#B42318]"
+                    >
+                      {emailError}
+                    </p>
+                  )}
                 </div>
 
+                {/* Password */}
                 <div>
-                  <label
-                    htmlFor="auth-password"
-                    className="block text-xs font-semibold text-[#3C473F]"
-                  >
-                    Contraseña
-                  </label>
-                  <div className="relative mt-1">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="auth-password"
+                      className="block text-xs font-semibold text-[#2A352E]"
+                    >
+                      Contraseña
+                    </label>
+                    {capsLockOn && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A55F0A]">
+                        <ShieldAlert className="h-3 w-3" />
+                        Bloq Mayús activo
+                      </span>
+                    )}
+                  </div>
+                  <div className="relative mt-1.5">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
                     <input
                       id="auth-password"
                       type={showPassword ? 'text' : 'password'}
-                      required
+                      autoComplete={
+                        mode === 'login' ? 'current-password' : 'new-password'
+                      }
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Mínimo 6 caracteres"
-                      className="w-full rounded-xl border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-10 text-sm text-[#141A16] placeholder:text-[#89928B] focus:border-[#C97A16] focus:outline-none"
+                      onBlur={() => markTouched('password')}
+                      onKeyUp={handleCapsLock}
+                      aria-invalid={Boolean(passwordError)}
+                      aria-describedby={passwordError ? 'auth-password-error' : undefined}
+                      placeholder={
+                        mode === 'login'
+                          ? 'Ingresa tu contraseña'
+                          : 'Mín. 8 caracteres con símbolo y número'
+                      }
+                      className={`h-11 w-full rounded-xl border bg-white pl-10 pr-11 text-sm text-[#141A16] placeholder:text-[#96A098] transition-[border-color,box-shadow] duration-150 focus:outline-none ${
+                        passwordError
+                          ? 'border-[#D92D20] ring-3 ring-[#D92D20]/10'
+                          : 'border-[#1B2620]/15 focus:border-[#C97A16] focus:ring-3 focus:ring-[#C97A16]/15'
+                      }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7D877F] hover:text-[#141A16] cursor-pointer"
+                      className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#6F7A72] transition-colors hover:bg-[#F2ECE0] hover:text-[#141A16] cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -253,63 +581,297 @@ export function AuthModal({
                       )}
                     </button>
                   </div>
+                  {passwordError && (
+                    <p
+                      id="auth-password-error"
+                      role="alert"
+                      className="mt-1 text-xs font-medium text-[#B42318]"
+                    >
+                      {passwordError}
+                    </p>
+                  )}
+
+                  {/* Password Strength Meter & Live Rules (Register only) */}
+                  {mode === 'register' && (
+                    <div
+                      data-testid="password-strength-meter"
+                      className="mt-2.5 rounded-xl border border-[#1B2620]/8 bg-[#F4EFE4] p-3"
+                    >
+                      <div className="flex items-center justify-between text-[11px] font-semibold">
+                        <span className="text-[#4A554D]">Seguridad de contraseña</span>
+                        {strength.label && (
+                          <span
+                            className={
+                              strength.level === 'fuerte'
+                                ? 'text-[#2F6B4F]'
+                                : strength.level === 'media'
+                                  ? 'text-[#A55F0A]'
+                                  : 'text-[#B42318]'
+                            }
+                          >
+                            {strength.label}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 grid grid-cols-4 gap-1.5">
+                        {[1, 2, 3, 4].map((bar) => (
+                          <span
+                            key={bar}
+                            className={`h-1.5 rounded-full transition-colors duration-200 ${
+                              bar <= strengthSegments
+                                ? STRENGTH_BAR_COLORS[strength.level]
+                                : 'bg-[#DFD7C4]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                        {strength.rules.map((rule) => (
+                          <li
+                            key={rule.id}
+                            className={`flex items-center gap-1.5 transition-colors ${
+                              rule.met ? 'font-medium text-[#2F6B4F]' : 'text-[#667068]'
+                            }`}
+                          >
+                            <span
+                              className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${
+                                rule.met
+                                  ? 'bg-[#2F6B4F] text-white'
+                                  : 'border border-[#BFC6C0] bg-white'
+                              }`}
+                            >
+                              {rule.met && <Check className="h-2.5 w-2.5" />}
+                            </span>
+                            {rule.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
-                {error && (
-                  <p
-                    role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700"
-                  >
-                    {error}
-                  </p>
+                {/* Confirm Password (Register only) */}
+                {mode === 'register' && (
+                  <div>
+                    <label
+                      htmlFor="auth-confirm-password"
+                      className="block text-xs font-semibold text-[#2A352E]"
+                    >
+                      Confirmar contraseña
+                    </label>
+                    <div className="relative mt-1.5">
+                      <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
+                      <input
+                        id="auth-confirm-password"
+                        type={showConfirm ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onBlur={() => markTouched('confirmPassword')}
+                        aria-invalid={Boolean(confirmError)}
+                        aria-describedby={confirmError ? 'auth-confirm-error' : undefined}
+                        placeholder="Repite exactamente tu contraseña"
+                        className={`h-11 w-full rounded-xl border bg-white pl-10 pr-11 text-sm text-[#141A16] placeholder:text-[#96A098] transition-[border-color,box-shadow] duration-150 focus:outline-none ${
+                          confirmError
+                            ? 'border-[#D92D20] ring-3 ring-[#D92D20]/10'
+                            : 'border-[#1B2620]/15 focus:border-[#C97A16] focus:ring-3 focus:ring-[#C97A16]/15'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirm((prev) => !prev)}
+                        aria-label={
+                          showConfirm
+                            ? 'Ocultar confirmación de contraseña'
+                            : 'Mostrar confirmación de contraseña'
+                        }
+                        className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#6F7A72] transition-colors hover:bg-[#F2ECE0] hover:text-[#141A16] cursor-pointer"
+                      >
+                        {showConfirm ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    {confirmError ? (
+                      <p
+                        id="auth-confirm-error"
+                        role="alert"
+                        className="mt-1 text-xs font-medium text-[#B42318]"
+                      >
+                        {confirmError}
+                      </p>
+                    ) : (
+                      isFieldValid('confirmPassword') && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#2F6B4F]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Las contraseñas coinciden
+                        </p>
+                      )
+                    )}
+                  </div>
                 )}
 
+                {/* Login options: Remember me + Forgot password */}
+                {mode === 'login' && (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <label className="inline-flex items-center gap-2 font-medium text-[#3C473F] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="h-4 w-4 rounded border-[#1B2620]/25 accent-[#141A16] cursor-pointer"
+                        />
+                        Recordar mi sesión
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRecoveryOpen((prev) => !prev);
+                          setRecoverySent(false);
+                        }}
+                        className="font-semibold text-[#A55F0A] transition-colors hover:text-[#141A16] cursor-pointer"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </button>
+                    </div>
+
+                    {recoveryOpen && (
+                      <div className="rounded-xl border border-[#C97A16]/30 bg-[#F4EFE4] p-3 text-xs text-[#3C473F]">
+                        {recoverySent ? (
+                          <p className="flex items-center gap-2 font-medium text-[#2F6B4F]">
+                            <CheckCircle2 className="h-4 w-4 shrink-0" />
+                            Si <strong>{email}</strong> está registrado, enviamos instrucciones de recuperación.
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span>Te enviaremos un enlace temporal al correo ingresado arriba.</span>
+                            <button
+                              type="button"
+                              onClick={handleRecovery}
+                              className="rounded-full bg-[#141A16] px-3 py-1 font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+                            >
+                              Enviar enlace
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Terms Checkbox (Register only) */}
+                {mode === 'register' && (
+                  <div>
+                    <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#4A554D] cursor-pointer">
+                      <input
+                        id="auth-terms"
+                        type="checkbox"
+                        checked={acceptTerms}
+                        onChange={(e) => {
+                          setAcceptTerms(e.target.checked);
+                          markTouched('acceptTerms');
+                        }}
+                        aria-invalid={Boolean(termsError)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#1B2620]/25 accent-[#141A16] cursor-pointer"
+                      />
+                      <span>
+                        Acepto los{' '}
+                        <strong className="font-semibold text-[#141A16]">
+                          términos de servicio
+                        </strong>{' '}
+                        y el tratamiento de datos de Brasa &amp; Olivo.
+                      </span>
+                    </label>
+                    {termsError && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-[#B42318]">
+                        {termsError}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Server / Lockout Alert */}
+                {serverError && (
+                  <div
+                    role="alert"
+                    data-testid="auth-server-error"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#D92D20]/30 bg-[#FEF3F2] px-3.5 py-2.5 text-xs font-medium text-[#B42318]"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D92D20]" />
+                    <span className="tabular-nums">{serverError}</span>
+                  </div>
+                )}
+
+                {/* Primary CTA */}
                 <button
                   type="submit"
+                  disabled={mode === 'login' && lockSecondsLeft > 0}
                   data-testid="auth-submit-button"
-                  className="w-full rounded-full bg-[#141A16] py-3 text-sm font-semibold text-[#FAF8F3] transition-colors hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#141A16] px-5 text-sm font-semibold text-[#FAF8F3] shadow-[0_10px_24px_-12px_rgba(20,26,22,0.85)] transition-[background-color,color,transform,box-shadow] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                 >
-                  {mode === 'login' ? 'Entrar a mi cuenta' : 'Crear cuenta de cliente'}
+                  {mode === 'login' && lockSecondsLeft > 0 ? (
+                    <span className="tabular-nums">
+                      Reintentar en {lockSecondsLeft}s
+                    </span>
+                  ) : (
+                    <>
+                      <span>
+                        {mode === 'login'
+                          ? 'Iniciar sesión'
+                          : 'Crear mi cuenta cliente'}
+                      </span>
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
               </form>
 
-              {/* Quick Demo Access */}
-              <div className="mt-5 rounded-2xl border border-[#C97A16]/25 bg-[#F2ECE0]/80 p-4">
-                <p className="text-xs font-semibold text-[#141A16]">
-                  Acceso rápido de prueba por rol
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#5C665E]">
-                  Prueba el flujo completo sin escribir credenciales:
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
+              {/* Tasteful Divider + Quick Role Demo Buttons */}
+              <div className="mt-5">
+                <div className="relative flex items-center justify-center">
+                  <div className="h-px flex-1 bg-[#1B2620]/10" />
+                  <span className="px-3 text-[11px] font-medium text-[#707A72]">
+                    Acceso rápido de demostración
+                  </span>
+                  <div className="h-px flex-1 bg-[#1B2620]/10" />
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     data-testid="demo-login-client"
                     onClick={() => handleDemoAccess('cliente')}
-                    className="flex flex-col items-start rounded-xl border border-[#1B2620]/10 bg-white p-2.5 text-left transition-colors hover:border-[#2F6B4F] cursor-pointer"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[#1B2620]/12 bg-white px-3 py-2.5 text-left transition-[border-color,box-shadow,transform] duration-150 hover:border-[#2F6B4F] hover:shadow-xs active:scale-[0.98] cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2F6B4F]">
-                      <User className="h-3.5 w-3.5" />
-                      Cliente
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2F6B4F]/12 text-[#2F6B4F]">
+                      <User className="h-4 w-4" />
                     </span>
-                    <span className="mt-0.5 truncate text-[10px] text-[#5C665E]">
-                      {DEMO_ACCOUNTS.cliente.email}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#141A16]">Cliente</p>
+                      <p className="truncate text-[10px] text-[#667068]">
+                        {DEMO_ACCOUNTS.cliente.email}
+                      </p>
+                    </div>
                   </button>
 
                   <button
                     type="button"
                     data-testid="demo-login-admin"
                     onClick={() => handleDemoAccess('admin')}
-                    className="flex flex-col items-start rounded-xl border border-[#C97A16]/35 bg-[#141A16] p-2.5 text-left text-[#FAF8F3] transition-colors hover:bg-[#1E2922] cursor-pointer"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[#C97A16]/35 bg-[#141A16] px-3 py-2.5 text-left text-[#FAF8F3] transition-[background-color,border-color,transform] duration-150 hover:border-[#E5A243] hover:bg-[#1E2821] active:scale-[0.98] cursor-pointer"
                   >
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#E5A243]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Admin CRUD
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#C97A16]/20 text-[#F2BA68]">
+                      <ShieldCheck className="h-4 w-4" />
                     </span>
-                    <span className="mt-0.5 truncate text-[10px] text-[#B6BEB8]">
-                      {DEMO_ACCOUNTS.admin.email}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#FAF8F3]">Admin CRUD</p>
+                      <p className="truncate text-[10px] text-[#B6BEB8]">
+                        {DEMO_ACCOUNTS.admin.email}
+                      </p>
+                    </div>
                   </button>
                 </div>
               </div>

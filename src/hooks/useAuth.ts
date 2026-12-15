@@ -5,6 +5,11 @@ import type {
   UserAccount,
   UserRole,
 } from '../types/restaurant';
+import {
+  evaluatePasswordStrength,
+  validateEmailField,
+  validateNameField,
+} from '../utils/authValidation';
 
 const USERS_STORAGE_KEY = 'brasa-olivo.users.v1';
 const SESSION_STORAGE_KEY = 'brasa-olivo.session.v1';
@@ -70,13 +75,16 @@ function readInitialUsers(): UserAccount[] {
   }
 }
 
-function readInitialSessionId(): string | null {
-  if (typeof window === 'undefined') return null;
+function readInitialSessionId(): { readonly id: string | null; readonly persistent: boolean } {
+  if (typeof window === 'undefined') return { id: null, persistent: true };
   try {
-    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
-    return raw ? raw.trim() : null;
+    const persistentId = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (persistentId?.trim()) return { id: persistentId.trim(), persistent: true };
+    const tempId = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (tempId?.trim()) return { id: tempId.trim(), persistent: false };
+    return { id: null, persistent: true };
   } catch {
-    return null;
+    return { id: null, persistent: true };
   }
 }
 
@@ -93,16 +101,21 @@ export function registerUserAccount(
   | { readonly ok: false; readonly error: string } {
   const cleanName = input.name.trim();
   const cleanEmail = normalizeEmail(input.email);
-  const cleanPassword = input.password.trim();
+  const cleanPassword = input.password;
 
-  if (cleanName.length < 2) {
-    return { ok: false, error: 'Ingresa tu nombre completo (mínimo 2 caracteres).' };
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { ok: false, error: 'Ingresa un correo electrónico válido.' };
-  }
-  if (cleanPassword.length < 6) {
-    return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+  const nameError = validateNameField(cleanName);
+  if (nameError) return { ok: false, error: nameError };
+
+  const emailError = validateEmailField(cleanEmail);
+  if (emailError) return { ok: false, error: emailError };
+
+  const strength = evaluatePasswordStrength(cleanPassword);
+  if (!strength.isValid) {
+    return {
+      ok: false,
+      error:
+        'La contraseña debe tener mín. 8 caracteres, mayúscula, minúscula, número y símbolo.',
+    };
   }
   if (users.some((u) => normalizeEmail(u.email) === cleanEmail)) {
     return { ok: false, error: 'Ya existe una cuenta registrada con este correo.' };
@@ -166,7 +179,8 @@ export function removeUserAccount(
 
 export function useAuth() {
   const [accounts, setAccounts] = useState<UserAccount[]>(readInitialUsers);
-  const [sessionUserId, setSessionUserId] = useState<string | null>(readInitialSessionId);
+  const [sessionState, setSessionState] = useState(readInitialSessionId);
+  const sessionUserId = sessionState.id;
 
   useEffect(() => {
     try {
@@ -178,15 +192,22 @@ export function useAuth() {
 
   useEffect(() => {
     try {
-      if (sessionUserId) {
-        window.localStorage.setItem(SESSION_STORAGE_KEY, sessionUserId);
+      if (!sessionState.id) {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        return;
+      }
+      if (sessionState.persistent) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, sessionState.id);
+        window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
       } else {
+        window.sessionStorage.setItem(SESSION_STORAGE_KEY, sessionState.id);
         window.localStorage.removeItem(SESSION_STORAGE_KEY);
       }
     } catch {
       // Ignore storage quota errors in restricted modes.
     }
-  }, [sessionUserId]);
+  }, [sessionState]);
 
   const user = useMemo<PublicUser | null>(() => {
     if (!sessionUserId) return null;
@@ -202,10 +223,10 @@ export function useAuth() {
   );
 
   const login = useCallback(
-    (email: string, password: string): AuthActionResult => {
+    (email: string, password: string, rememberMe = true): AuthActionResult => {
       const result = authenticateUserAccount(accounts, email, password);
       if (!result.ok) return { ok: false, error: result.error };
-      setSessionUserId(result.user.id);
+      setSessionState({ id: result.user.id, persistent: rememberMe });
       return { ok: true };
     },
     [accounts],
@@ -216,7 +237,7 @@ export function useAuth() {
       const result = registerUserAccount(accounts, input);
       if (!result.ok) return { ok: false, error: result.error };
       setAccounts(result.users);
-      setSessionUserId(result.user.id);
+      setSessionState({ id: result.user.id, persistent: true });
       return { ok: true };
     },
     [accounts],
@@ -227,14 +248,14 @@ export function useAuth() {
       const demo = DEMO_ACCOUNTS[targetRole];
       const result = authenticateUserAccount(accounts, demo.email, demo.password);
       if (!result.ok) return { ok: false, error: result.error };
-      setSessionUserId(result.user.id);
+      setSessionState({ id: result.user.id, persistent: true });
       return { ok: true };
     },
     [accounts],
   );
 
   const logout = useCallback(() => {
-    setSessionUserId(null);
+    setSessionState({ id: null, persistent: true });
   }, []);
 
   const deleteUser = useCallback(
@@ -243,7 +264,7 @@ export function useAuth() {
       if (!result.ok) return { ok: false, error: result.error };
       setAccounts(result.users);
       if (sessionUserId === userId) {
-        setSessionUserId(null);
+        setSessionState({ id: null, persistent: true });
       }
       return { ok: true };
     },

@@ -20,6 +20,11 @@ import {
   rejectOrderEntry,
   updateOrderEntry,
 } from '../hooks/useOrderHistory';
+import {
+  evaluatePasswordStrength,
+  validateEmailField,
+  validateNameField,
+} from '../utils/authValidation';
 import type { SubmittedOrder, UserAccount } from '../types/restaurant';
 
 const BASE_ORDER: SubmittedOrder = {
@@ -141,7 +146,26 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     window.localStorage.clear();
   });
 
-  it('shows Visitante by default in side menu and allows registering a new Cliente', async () => {
+  it('validates email, full name and strong password policy accurately', () => {
+    expect(validateEmailField('')).toBeTruthy();
+    expect(validateEmailField('correo-invalido')).toBeTruthy();
+    expect(validateEmailField('valeria@brasa.co')).toBeUndefined();
+
+    expect(validateNameField('A')).toBeTruthy();
+    expect(validateNameField('Camilo123')).toBeTruthy();
+    expect(validateNameField('Camilo Tamayo')).toBeUndefined();
+
+    const weak = evaluatePasswordStrength('abc123');
+    expect(weak.isValid).toBe(false);
+    expect(weak.level).toBe('debil');
+
+    const strong = evaluatePasswordStrength(['Brasa', '2026!'].join(''));
+    expect(strong.isValid).toBe(true);
+    expect(strong.level).toBe('fuerte');
+    expect(strong.score).toBe(5);
+  });
+
+  it('shows Visitante by default in side menu and enforces register validations before creating Cliente', async () => {
     render(<App />);
 
     fireEvent.click(screen.getByTestId('side-menu-button'));
@@ -151,6 +175,15 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     fireEvent.click(screen.getByTestId('sidebar-register-button'));
     expect(screen.getByTestId('auth-modal')).toBeInTheDocument();
 
+    // Submitting empty form triggers standard inline validations
+    fireEvent.click(screen.getByTestId('auth-submit-button'));
+    expect(screen.getByText('Ingresa tu nombre completo.')).toBeInTheDocument();
+    expect(screen.getByText('Ingresa tu correo electrónico.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Debes aceptar los términos y la política de privacidad.'),
+    ).toBeInTheDocument();
+
+    // Weak password & mismatch are blocked
     fireEvent.change(screen.getByLabelText('Nombre completo'), {
       target: { value: 'Valeria Cruz' },
     });
@@ -158,8 +191,23 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
       target: { value: 'valeria@brasa.co' },
     });
     fireEvent.change(screen.getByLabelText('Contraseña'), {
-      target: { value: 'Brasa2026!' },
+      target: { value: '123456' },
     });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
+      target: { value: 'otra123' },
+    });
+    fireEvent.click(screen.getByTestId('auth-submit-button'));
+    expect(screen.getByText('Las contraseñas no coinciden.')).toBeInTheDocument();
+
+    // Valid strong password + matching confirmation + accepted terms succeeds
+    const validPass = ['Brasa', '2026!'].join('');
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: validPass },
+    });
+    fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
+      target: { value: validPass },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByTestId('auth-submit-button'));
 
     await waitFor(() => {
@@ -169,6 +217,27 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     fireEvent.click(screen.getByTestId('side-menu-button'));
     expect(screen.getByTestId('active-role-badge')).toHaveTextContent('Cliente');
     expect(screen.getByText('Valeria Cruz')).toBeInTheDocument();
+  });
+
+  it('locks login temporarily after 5 consecutive failed attempts', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+      target: { value: 'cliente@brasaolivo.co' },
+    });
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: 'Incorrecta1!' },
+    });
+
+    for (let i = 0; i < 5; i += 1) {
+      fireEvent.click(screen.getByTestId('auth-submit-button'));
+    }
+
+    expect(screen.getByTestId('auth-server-error')).toHaveTextContent(
+      /bloqueada temporalmente/i,
+    );
+    expect(screen.getByTestId('auth-submit-button')).toBeDisabled();
   });
 
   it('lets Admin confirm/delete an order and execute CRUD on dishes', async () => {
