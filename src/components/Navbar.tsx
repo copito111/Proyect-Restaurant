@@ -36,7 +36,10 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#141A16]/95 backdrop-blur-md text-[#FAF8F3]">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <a href="#inicio" className="group flex items-center gap-3 focus:outline-none">
+        <a
+          href="#inicio"
+          className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
+        >
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243] ring-1 ring-[#C97A16]/40 transition-transform duration-300 group-hover:scale-105">
             <Flame className="h-5 w-5" />
           </span>

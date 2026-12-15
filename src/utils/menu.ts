@@ -1,4 +1,12 @@
-import type { CartItem, Dish, DishAspect, DishCategory, DietaryTag, OrderMode } from '../types/restaurant';
+import type {
+  CartItem,
+  Dish,
+  DishAspect,
+  DishCategory,
+  DietaryTag,
+  MenuSortOption,
+  OrderMode,
+} from '../types/restaurant';
 
 export function formatCop(amount: number): string {
   return new Intl.NumberFormat('es-CO', {
@@ -42,6 +50,24 @@ export function filterDishes(
       .toLowerCase();
     return searchable.includes(normalizedQuery);
   });
+}
+
+export function sortDishes(
+  dishes: readonly Dish[],
+  sortBy: MenuSortOption,
+): Dish[] {
+  const copy = [...dishes];
+  switch (sortBy) {
+    case 'price-asc':
+      return copy.sort((a, b) => a.priceCop - b.priceCop);
+    case 'price-desc':
+      return copy.sort((a, b) => b.priceCop - a.priceCop);
+    case 'prep-asc':
+      return copy.sort((a, b) => a.prepMinutes - b.prepMinutes);
+    case 'recommended':
+    default:
+      return copy;
+  }
 }
 
 const ASPECT_WEIGHT: Record<DishAspect, number> = {

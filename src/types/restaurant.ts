@@ -9,6 +9,12 @@ export type DietaryTag = 'Chef' | 'Sin gluten' | 'Vegetariano' | 'Ahumado';
 
 export type DishAspect = 'tall' | 'square' | 'wide';
 
+export type MenuSortOption =
+  | 'recommended'
+  | 'price-asc'
+  | 'price-desc'
+  | 'prep-asc';
+
 export interface Dish {
   readonly id: string;
   readonly name: string;
