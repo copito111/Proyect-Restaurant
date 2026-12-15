@@ -1,4 +1,4 @@
-# Brasa & Olivo — Proyect-Restaurant (`v1.1.0`)
+# Brasa & Olivo — Proyect-Restaurant (`v1.1.1`)
 
 [![CI — Calidad y Build](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml/badge.svg)](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml)
 
@@ -77,5 +77,17 @@ npm run build       # Compilación de producción
 Este repositorio sigue estrictamente [CONTRIBUTING.md](./CONTRIBUTING.md) y [CHANGELOG.md](./CHANGELOG.md):
 
 - **Ramas permanentes:** `dev` (integración) → `qa` (aseguramiento de calidad) → `main` (producción etiquetada SemVer).
-- **Ramas de trabajo:** `feat/*`, `fix/*`, `docs/*`, `test/*`, `chore/*` integradas mediante Pull Requests vinculados a Issues (`Closes #N`).
+- **Ramas de trabajo:** `feat/*`, `fix/*`, `docs/*`, `test/*`, `chore/*`, `hotfix/*` integradas mediante Pull Requests vinculados a Issues (`Closes #N`).
 - **Commits:** Conventional Commits 1.0.0.
+- **Tablero Kanban (GitHub Projects):** [Brasa y Olivo - Proyect-Restaurant](https://github.com/users/copito111/projects/1)
+- **Integración continua:** GitHub Actions (`.github/workflows/ci.yml`) ejecutando `typecheck`, `16 pruebas Vitest` y `build` en cada PR.
+- **Discussions Q&A:** [Decisiones técnicas y QA](https://github.com/copito111/Proyect-Restaurant/discussions)
+
+---
+
+## Equipo colaborador
+
+| Integrante | GitHub | Aportes principales |
+| --- | --- | --- |
+| **Camilo Andrés Tamayo Durán** | [`@copito111`](https://github.com/copito111) | Arquitectura base, 12 fotografías de estudio, cuadrícula Masonry animada, animación *Fly-to-Cart*, carrito/reservas, toasts, CI/CD y Releases |
+| **Carlos Stiven Gutiérrez Ramírez** | [`@TheCarlosS5`](https://github.com/TheCarlosS5) | Favoritos persistentes y ordenamiento (`PR #24`), historial de pedidos y seguimiento en cocina (`PR #25`), accesibilidad `Escape`/ARIA y pruebas QA (`PR #26`) |
