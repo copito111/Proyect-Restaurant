@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { DISHES } from './data/dishes';
 import type { Dish, FlyingDish } from './types/restaurant';
 import { useCart } from './hooks/useCart';
+import { useOrderHistory } from './hooks/useOrderHistory';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MasonryMenu } from './components/MasonryMenu';
@@ -10,12 +11,15 @@ import { DishModal } from './components/DishModal';
 import { FlyToCartLayer } from './components/FlyToCartLayer';
 import { CartDrawer } from './components/CartDrawer';
 import { ReservationModal } from './components/ReservationModal';
+import { OrdersModal } from './components/OrdersModal';
 
 export default function App() {
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
+  const { orders, addOrder, updateStatus } = useOrderHistory();
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [reservationOpen, setReservationOpen] = useState(false);
+  const [ordersOpen, setOrdersOpen] = useState(false);
   const [flyingDishes, setFlyingDishes] = useState<FlyingDish[]>([]);
   const [impactTick, setImpactTick] = useState(0);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -59,10 +63,12 @@ export default function App() {
     <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
       <Navbar
         cartCount={totalItems}
+        ordersCount={orders.length}
         cartImpactTick={impactTick}
         cartButtonRef={cartButtonRef}
         onOpenCart={() => setCartOpen(true)}
         onOpenReservation={() => setReservationOpen(true)}
+        onOpenOrders={() => setOrdersOpen(true)}
       />
       <Hero onOpenReservation={() => setReservationOpen(true)} />
       <MasonryMenu
@@ -87,10 +93,17 @@ export default function App() {
         onUpdateQuantity={updateQuantity}
         onRemoveItem={removeItem}
         onClearCart={clearCart}
+        onOrderSubmitted={addOrder}
       />
       <ReservationModal
         open={reservationOpen}
         onClose={() => setReservationOpen(false)}
+      />
+      <OrdersModal
+        open={ordersOpen}
+        orders={orders}
+        onClose={() => setOrdersOpen(false)}
+        onUpdateStatus={updateStatus}
       />
     </div>
   );

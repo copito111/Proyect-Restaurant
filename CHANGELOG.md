@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Historial de pedidos recientes (`SubmittedOrder[]`) persistido en `localStorage` (`useOrderHistory`) y vista interactiva *Mis pedidos* (`OrdersModal`) con seguimiento en cocina (*Recibido* → *En brasas* → *Listo*) (`#14`).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
