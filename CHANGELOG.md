@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Botón de favoritos persistente en `localStorage`, filtro *Favoritos* y selector de ordenamiento (*Recomendados*, *Menor precio*, *Mayor precio*, *Más rápido*) en la carta Masonry (`#12`).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
