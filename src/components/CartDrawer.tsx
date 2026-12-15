@@ -22,6 +22,7 @@ interface CartDrawerProps {
   readonly onUpdateQuantity: (dishId: string, note: string, delta: number) => void;
   readonly onRemoveItem: (dishId: string, note: string) => void;
   readonly onClearCart: () => void;
+  readonly onOrderSubmitted?: (order: SubmittedOrder) => void;
 }
 
 const TIP_OPTIONS = [0, 5, 10, 15] as const;
@@ -33,6 +34,7 @@ export function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
+  onOrderSubmitted,
 }: CartDrawerProps) {
   const [mode, setMode] = useState<OrderMode>('mesa');
   const [tipPercent, setTipPercent] = useState<number>(10);
@@ -64,8 +66,10 @@ export function CartDrawer({
         hour: '2-digit',
         minute: '2-digit',
       }),
+      status: 'recibido',
     };
     setSubmittedOrder(order);
+    onOrderSubmitted?.(order);
     onClearCart();
   };
 

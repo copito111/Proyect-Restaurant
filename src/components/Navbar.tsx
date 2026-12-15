@@ -1,22 +1,26 @@
 import type { RefObject } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
-import { Calendar, Flame, ShoppingBag } from 'lucide-react';
+import { Calendar, Flame, Receipt, ShoppingBag } from 'lucide-react';
 import { useEffect } from 'react';
 
 interface NavbarProps {
   readonly cartCount: number;
+  readonly ordersCount?: number;
   readonly cartImpactTick: number;
   readonly cartButtonRef: RefObject<HTMLButtonElement | null>;
   readonly onOpenCart: () => void;
   readonly onOpenReservation: () => void;
+  readonly onOpenOrders?: () => void;
 }
 
 export function Navbar({
   cartCount,
+  ordersCount = 0,
   cartImpactTick,
   cartButtonRef,
   onOpenCart,
   onOpenReservation,
+  onOpenOrders,
 }: NavbarProps) {
   const cartControls = useAnimationControls();
 
@@ -56,6 +60,22 @@ export function Navbar({
           <a href="#experiencia" className="transition-colors hover:text-[#E5A243]">
             La brasa
           </a>
+          {onOpenOrders && (
+            <button
+              type="button"
+              onClick={onOpenOrders}
+              data-testid="orders-button-desktop"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#E5A243] cursor-pointer"
+            >
+              <Receipt className="h-4 w-4" />
+              Mis pedidos
+              {ordersCount > 0 && (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#C97A16] px-1.5 py-0.5 text-[11px] font-bold text-[#141A16]">
+                  {ordersCount}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenReservation}
@@ -67,6 +87,22 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2.5">
+          {onOpenOrders && (
+            <button
+              type="button"
+              onClick={onOpenOrders}
+              data-testid="orders-button-mobile"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] md:hidden cursor-pointer"
+              aria-label={`Mis pedidos (${ordersCount})`}
+            >
+              <Receipt className="h-4 w-4" />
+              {ordersCount > 0 && (
+                <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C97A16] px-1 text-[10px] font-bold text-[#141A16]">
+                  {ordersCount}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenReservation}

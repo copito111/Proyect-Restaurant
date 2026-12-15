@@ -52,6 +52,8 @@ export interface FlyingDish {
 
 export type OrderMode = 'mesa' | 'domicilio';
 
+export type KitchenStatus = 'recibido' | 'en_brasas' | 'listo';
+
 export interface SubmittedOrder {
   readonly code: string;
   readonly mode: OrderMode;
@@ -63,6 +65,7 @@ export interface SubmittedOrder {
   readonly deliveryFee: number;
   readonly total: number;
   readonly createdAt: string;
+  readonly status: KitchenStatus;
 }
 
 export interface ReservationData {
