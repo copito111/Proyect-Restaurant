@@ -5,14 +5,17 @@ import { useCart } from './hooks/useCart';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MasonryMenu } from './components/MasonryMenu';
+import { ExperienceSection } from './components/ExperienceSection';
 import { DishModal } from './components/DishModal';
 import { FlyToCartLayer } from './components/FlyToCartLayer';
 import { CartDrawer } from './components/CartDrawer';
+import { ReservationModal } from './components/ReservationModal';
 
 export default function App() {
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [reservationOpen, setReservationOpen] = useState(false);
   const [flyingDishes, setFlyingDishes] = useState<FlyingDish[]>([]);
   const [impactTick, setImpactTick] = useState(0);
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -59,14 +62,15 @@ export default function App() {
         cartImpactTick={impactTick}
         cartButtonRef={cartButtonRef}
         onOpenCart={() => setCartOpen(true)}
-        onOpenReservation={() => undefined}
+        onOpenReservation={() => setReservationOpen(true)}
       />
-      <Hero onOpenReservation={() => undefined} />
+      <Hero onOpenReservation={() => setReservationOpen(true)} />
       <MasonryMenu
         dishes={DISHES}
         onInspectDish={setSelectedDish}
         onAddToCart={(dish, img) => launchToCart(dish, '', img)}
       />
+      <ExperienceSection onOpenReservation={() => setReservationOpen(true)} />
       <DishModal
         dish={selectedDish}
         onClose={() => setSelectedDish(null)}
@@ -83,6 +87,10 @@ export default function App() {
         onUpdateQuantity={updateQuantity}
         onRemoveItem={removeItem}
         onClearCart={clearCart}
+      />
+      <ReservationModal
+        open={reservationOpen}
+        onClose={() => setReservationOpen(false)}
       />
     </div>
   );
