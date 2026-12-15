@@ -8,7 +8,8 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ### Added
 
-- Botón de favoritos persistente en `localStorage`, filtro *Favoritos* y selector de ordenamiento (*Recomendados*, *Menor precio*, *Mayor precio*, *Más rápido*) en la carta Masonry (`#12`).
+- Botón de favoritos persistente en `localStorage`, filtro *Favoritos* y selector de ordenamiento (*Recomendados*, *Menor precio*, *Mayor precio*, *Más rápido*) en la carta Masonry (`#12`, PR `#24`).
+- Cierre por tecla `Escape` y restauración de foco (`useEscapeKey`) en `DishModal`, `CartDrawer` y `ReservationModal`, estilos globales `:focus-visible`, atributos `aria-modal`/`aria-pressed` y suite de pruebas de accesibilidad y validación de formularios en `src/test/accessibility.test.tsx` (`#13`, PR `#26`).
 
 ## [1.0.0] - 2026-12-15
 
