@@ -1,5 +1,7 @@
 # Brasa & Olivo — Proyect-Restaurant (`v1.0.0`)
 
+[![CI — Calidad y Build](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml/badge.svg)](https://github.com/copito111/Proyect-Restaurant/actions/workflows/ci.yml)
+
 Aplicación web gastronómica interactiva diseñada y construida con enfoque en **experiencia visual editorial, animaciones fluidas, arquitectura limpia y trazabilidad profesional en Git/GitHub**.
 
 ---
