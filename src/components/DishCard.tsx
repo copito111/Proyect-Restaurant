@@ -12,12 +12,6 @@ interface DishCardProps {
   readonly onAddToCart: (dish: Dish, sourceImageEl: HTMLImageElement | null) => void;
 }
 
-const ASPECT_CLASS = {
-  tall: 'aspect-[3/4]',
-  square: 'aspect-square',
-  wide: 'aspect-[4/3]',
-} as const;
-
 export function DishCard({
   dish,
   isFavorite = false,
@@ -41,19 +35,19 @@ export function DishCard({
   return (
     <motion.article
       layout="position"
-      initial={{ opacity: 0, y: 20, scale: 0.97 }}
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.2 } }}
       transition={{
         layout: { type: 'spring', stiffness: 320, damping: 30 },
-        opacity: { duration: 0.28 },
+        opacity: { duration: 0.26 },
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={() => onInspect(dish)}
-      className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#1B2620]/10 bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-[#141A16]/12"
+      className="group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#1B2620]/10 bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-[#141A16]/12"
     >
-      <div className={`relative overflow-hidden bg-[#1D2520] ${ASPECT_CLASS[dish.aspect]}`}>
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#1D2520]">
         <motion.img
           ref={imgRef}
           src={dish.image}
@@ -131,14 +125,14 @@ export function DishCard({
         </motion.div>
       </div>
 
-      {/* Card body */}
-      <div className="p-4 sm:p-5">
+      {/* Card body — uniform height & aligned footer */}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-semibold leading-snug text-[#141A16] transition-colors group-hover:text-[#A55F0A]">
               {dish.name}
             </h3>
-            <p className="mt-1 text-sm leading-relaxed text-[#5C665E]">
+            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#5C665E]">
               {dish.subtitle}
             </p>
           </div>
@@ -155,7 +149,7 @@ export function DishCard({
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-[#1B2620]/8 pt-3.5">
+        <div className="mt-auto flex items-center justify-between border-t border-[#1B2620]/8 pt-3.5">
           <span className="text-lg font-bold tracking-tight text-[#141A16]">
             {formatCop(dish.priceCop)}
           </span>

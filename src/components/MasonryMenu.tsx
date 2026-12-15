@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { ArrowUpDown, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
 import type {
@@ -8,11 +8,7 @@ import type {
   MenuSortOption,
 } from '../types/restaurant';
 import { DISH_CATEGORIES } from '../data/dishes';
-import {
-  distributeMasonryColumns,
-  filterDishes,
-  sortDishes,
-} from '../utils/menu';
+import { filterDishes, sortDishes } from '../utils/menu';
 import { useFavorites } from '../hooks/useFavorites';
 import { DishCard } from './DishCard';
 
@@ -37,25 +33,6 @@ const SORT_OPTIONS: readonly { value: MenuSortOption; label: string }[] = [
   { value: 'prep-asc', label: 'Más rápido' },
 ];
 
-function useMasonryColumns(): number {
-  const getColumns = () => {
-    if (typeof window === 'undefined') return 3;
-    if (window.innerWidth >= 1200) return 3;
-    if (window.innerWidth >= 700) return 2;
-    return 1;
-  };
-
-  const [cols, setCols] = useState<number>(getColumns);
-
-  useEffect(() => {
-    const onResize = () => setCols(getColumns());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  return cols;
-}
-
 export function MasonryMenu({
   dishes,
   onInspectDish,
@@ -67,7 +44,6 @@ export function MasonryMenu({
   const [sortBy, setSortBy] = useState<MenuSortOption>('recommended');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
-  const columnCount = useMasonryColumns();
 
   const filtered = useMemo(() => {
     const base = filterDishes(dishes, { category, tag, query });
@@ -76,11 +52,6 @@ export function MasonryMenu({
       : base;
     return sortDishes(withFavs, sortBy);
   }, [dishes, category, tag, query, onlyFavorites, favoriteIds, sortBy]);
-
-  const columns = useMemo(
-    () => distributeMasonryColumns(filtered, columnCount),
-    [filtered, columnCount],
-  );
 
   const hasFilters =
     category !== 'Todos' ||
@@ -222,7 +193,7 @@ export function MasonryMenu({
         </div>
       </div>
 
-      {/* Animated Masonry grid */}
+      {/* Ordered animated editorial grid */}
       <div className="mt-8">
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#1B2620]/20 bg-[#F2ECE0]/60 px-6 py-14 text-center">
@@ -249,30 +220,24 @@ export function MasonryMenu({
           </div>
         ) : (
           <LayoutGroup>
-            <div
+            <motion.div
+              layout
               data-testid="masonry-grid"
-              className="grid items-start gap-6"
-              style={{
-                gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-              }}
+              className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {columns.map((colDishes, colIdx) => (
-                <div key={colIdx} className="flex flex-col gap-6">
-                  <AnimatePresence mode="popLayout">
-                    {colDishes.map((dish) => (
-                      <DishCard
-                        key={dish.id}
-                        dish={dish}
-                        isFavorite={isFavorite(dish.id)}
-                        onToggleFavorite={toggleFavorite}
-                        onInspect={onInspectDish}
-                        onAddToCart={onAddToCart}
-                      />
-                    ))}
-                  </AnimatePresence>
-                </div>
-              ))}
-            </div>
+              <AnimatePresence mode="popLayout">
+                {filtered.map((dish) => (
+                  <DishCard
+                    key={dish.id}
+                    dish={dish}
+                    isFavorite={isFavorite(dish.id)}
+                    onToggleFavorite={toggleFavorite}
+                    onInspect={onInspectDish}
+                    onAddToCart={onAddToCart}
+                  />
+                ))}
+              </AnimatePresence>
+            </motion.div>
           </LayoutGroup>
         )}
       </div>
