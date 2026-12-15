@@ -47,4 +47,30 @@ describe('Brasa & Olivo interactive flows', () => {
     expect(screen.getByText('Reserva confirmada')).toBeInTheDocument();
     expect(screen.getByText(/RES-\d{4}/)).toBeInTheDocument();
   });
+
+  it('persists dish favorites in localStorage, filters by favorites, and sorts menu items', async () => {
+    render(<App />);
+
+    const favBtn = screen.getByTestId('favorite-dish-volcan-cacao');
+    expect(favBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(favBtn);
+    expect(favBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('brasa-olivo.favorites.v1')).toContain(
+      'volcan-cacao',
+    );
+
+    fireEvent.click(screen.getByTestId('filter-favorites-button'));
+    expect(screen.getByText('Volcán de cacao colombiano 70%')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByText('Picanha madurada a la brasa'),
+      ).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('filter-favorites-button'));
+    const sortSelect = screen.getByTestId('menu-sort-select') as HTMLSelectElement;
+    fireEvent.change(sortSelect, { target: { value: 'price-asc' } });
+    expect(sortSelect.value).toBe('price-asc');
+  });
 });

@@ -6,8 +6,10 @@ import {
   distributeMasonryColumns,
   filterDishes,
   formatCop,
+  sortDishes,
 } from '../utils/menu';
 import { addDishToCart, changeCartQuantity } from '../hooks/useCart';
+import { toggleFavoriteId } from '../hooks/useFavorites';
 
 describe('menu utilities', () => {
   it('filters dishes by category, dietary tag, and free-text query', () => {
@@ -60,6 +62,29 @@ describe('menu utilities', () => {
 
   it('formats Colombian pesos cleanly without decimals', () => {
     expect(formatCop(74000)).toContain('74.000');
+  });
+
+  it('sorts dishes by price and preparation time without mutating input', () => {
+    const originalFirstId = DISHES[0].id;
+    const asc = sortDishes(DISHES, 'price-asc');
+    const desc = sortDishes(DISHES, 'price-desc');
+    const fastest = sortDishes(DISHES, 'prep-asc');
+
+    expect(asc[0].priceCop).toBeLessThanOrEqual(asc[asc.length - 1].priceCop);
+    expect(desc[0].priceCop).toBeGreaterThanOrEqual(desc[desc.length - 1].priceCop);
+    expect(fastest[0].prepMinutes).toBeLessThanOrEqual(
+      fastest[fastest.length - 1].prepMinutes,
+    );
+    expect(DISHES[0].id).toBe(originalFirstId);
+  });
+});
+
+describe('favorites state reducer', () => {
+  it('toggles dish ids immutably', () => {
+    const added = toggleFavoriteId([], 'picanha-brasa');
+    expect(added).toEqual(['picanha-brasa']);
+    const removed = toggleFavoriteId(added, 'picanha-brasa');
+    expect(removed).toEqual([]);
   });
 });
 
