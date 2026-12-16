@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Dish, FlyingDish } from './types/restaurant';
+import type {
+  Dish,
+  DishCategory,
+  FlyingDish,
+  PromoBanner,
+} from './types/restaurant';
 import { useAuth } from './hooks/useAuth';
+import { useBrandSettings } from './hooks/useBrandSettings';
+import { useBanners } from './hooks/useBanners';
 import { useDishes } from './hooks/useDishes';
 import { useCart } from './hooks/useCart';
 import { useOrderHistory } from './hooks/useOrderHistory';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { PromoBannerStrip } from './components/PromoBannerStrip';
 import { MasonryMenu } from './components/MasonryMenu';
 import { ExperienceSection } from './components/ExperienceSection';
 import { Footer } from './components/Footer';
@@ -33,6 +41,15 @@ export default function App() {
     updateUser,
     deleteUser,
   } = useAuth();
+  const { brand, updateBrand, resetBrand } = useBrandSettings();
+  const {
+    banners,
+    createBanner,
+    updateBanner,
+    toggleBannerActive,
+    deleteBanner,
+    resetBanners,
+  } = useBanners();
   const { dishes, createDish, updateDish, deleteDish, resetCatalog } = useDishes();
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
   const {
@@ -46,6 +63,10 @@ export default function App() {
   } = useOrderHistory();
 
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [requestedCategory, setRequestedCategory] = useState<{
+    readonly category: DishCategory;
+    readonly tick: number;
+  } | null>(null);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -104,6 +125,27 @@ export default function App() {
     setAuthOpen(true);
   }, []);
 
+  const handleBannerAction = useCallback((banner: PromoBanner) => {
+    if (banner.actionType === 'open-reservation') {
+      setReservationOpen(true);
+      return;
+    }
+    if (banner.actionType === 'open-cart') {
+      setCartOpen(true);
+      return;
+    }
+    if (banner.targetCategory) {
+      setRequestedCategory({
+        category: banner.targetCategory,
+        tick: Date.now(),
+      });
+    }
+    const target = document.querySelector('#carta');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
+
   const launchToCart = useCallback(
     (dish: Dish, note: string, sourceImageEl: HTMLImageElement | null) => {
       addItem(dish, note);
@@ -141,6 +183,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
       <Navbar
+        brand={brand}
         cartCount={totalItems}
         ordersCount={visibleOrders.length}
         pendingOrdersCount={pendingOrdersCount}
@@ -156,14 +199,34 @@ export default function App() {
         onOpenOrders={() => setOrdersOpen(true)}
       />
       <Hero onOpenReservation={() => setReservationOpen(true)} />
+      <PromoBannerStrip
+        banners={banners}
+        placement="hero-below"
+        onAction={handleBannerAction}
+      />
       <MasonryMenu
         dishes={dishes}
         cartQuantities={cartQuantities}
+        requestedCategory={requestedCategory}
+        midBanner={
+          <PromoBannerStrip
+            banners={banners}
+            placement="menu-mid"
+            onAction={handleBannerAction}
+            compact
+          />
+        }
         onInspectDish={setSelectedDish}
         onAddToCart={(dish, img) => launchToCart(dish, '', img)}
       />
       <ExperienceSection onOpenReservation={() => setReservationOpen(true)} />
+      <PromoBannerStrip
+        banners={banners}
+        placement="pre-footer"
+        onAction={handleBannerAction}
+      />
       <Footer
+        brand={brand}
         role={role}
         onOpenReservation={() => setReservationOpen(true)}
         onOpenCart={() => setCartOpen(true)}
@@ -188,6 +251,7 @@ export default function App() {
       />
       <SideMenuDrawer
         open={sideMenuOpen}
+        brand={brand}
         user={user}
         role={role}
         dishCount={dishes.length}
@@ -207,6 +271,7 @@ export default function App() {
       />
       <AuthModal
         open={authOpen}
+        brand={brand}
         initialMode={authMode}
         onClose={() => setAuthOpen(false)}
         onLogin={login}
@@ -215,6 +280,8 @@ export default function App() {
       />
       <AdminDashboardModal
         open={adminOpen && role === 'admin'}
+        brand={brand}
+        banners={banners}
         orders={orders}
         dishes={dishes}
         users={users}
@@ -231,6 +298,13 @@ export default function App() {
         onCreateUser={createUser}
         onUpdateUser={updateUser}
         onDeleteUser={deleteUser}
+        onUpdateBrand={updateBrand}
+        onResetBrand={resetBrand}
+        onCreateBanner={createBanner}
+        onUpdateBanner={updateBanner}
+        onToggleBannerActive={toggleBannerActive}
+        onDeleteBanner={deleteBanner}
+        onResetBanners={resetBanners}
       />
       <CartDrawer
         open={cartOpen}

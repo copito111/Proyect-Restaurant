@@ -2,7 +2,6 @@ import type { RefObject } from 'react';
 import { motion, useAnimationControls } from 'framer-motion';
 import {
   Calendar,
-  Flame,
   LogIn,
   Menu,
   Receipt,
@@ -11,9 +10,12 @@ import {
   User,
 } from 'lucide-react';
 import { useEffect } from 'react';
-import type { PublicUser, UserRole } from '../types/restaurant';
+import type { BrandSettings, PublicUser, UserRole } from '../types/restaurant';
+import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
+import { BrandLogo } from './BrandLogo';
 
 interface NavbarProps {
+  readonly brand?: BrandSettings;
   readonly cartCount: number;
   readonly ordersCount?: number;
   readonly pendingOrdersCount?: number;
@@ -30,6 +32,7 @@ interface NavbarProps {
 }
 
 export function Navbar({
+  brand = DEFAULT_BRAND_SETTINGS,
   cartCount,
   ordersCount = 0,
   pendingOrdersCount = 0,
@@ -82,15 +85,17 @@ export function Navbar({
             href="#inicio"
             className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243] ring-1 ring-[#C97A16]/40 transition-transform duration-300 group-hover:scale-105">
-              <Flame className="h-5 w-5" />
-            </span>
+            <BrandLogo
+              brand={brand}
+              size="md"
+              className="transition-transform duration-300 group-hover:scale-105"
+            />
             <div>
               <span className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
-                Brasa &amp; Olivo
+                {brand.name}
               </span>
               <span className="hidden text-xs text-[#B6BEB8] sm:block">
-                Cocina de fuego y autor
+                {brand.tagline}
               </span>
             </div>
           </a>
