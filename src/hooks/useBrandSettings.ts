@@ -6,7 +6,7 @@ const BRAND_STORAGE_KEY = 'brasa-olivo.brand.v1';
 export const DEFAULT_BRAND_SETTINGS: BrandSettings = {
   name: 'Brasa & Olivo',
   tagline: 'Cocina de fuego y autor',
-  logoUrl: '/brand/brasa-olivo-logo.jpg',
+  logoUrl: '/brand/brasa-olivo-mark.svg',
   logoShape: 'circle',
 };
 

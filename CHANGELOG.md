@@ -6,6 +6,16 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Added
+
+- Sistema de logotipo vectorial SVG en `public/brand/` (`brasa-olivo-mark.svg`, `brasa-olivo-mark-mono-dark.svg`, `brasa-olivo-mark-mono-light.svg`, `brasa-olivo-logo-horizontal.svg`) y `public/favicon.svg`.
+- Manual de Marca completo en PDF apaisado (`docs/Manual-de-Marca-Brasa-y-Olivo.pdf`, 10 páginas) con anatomía del logotipo, retícula 8×8, zona libre `1X`, tamaños mínimos, usos correctos y prohibidos (Do's & Don'ts), paleta cromática, tipografía, estándares UI/Motion y aplicaciones.
+- Documento rector de diseño `DESIGN.md` en la raíz del repositorio.
+
+### Changed
+
+- Identidad por defecto (`DEFAULT_BRAND_SETTINGS.logoUrl`), selector de logos en `AdminMarketingTab` y favicon de `index.html` actualizados para usar el sistema SVG oficial de Brasa & Olivo.
+
 ## [1.1.1] - 2026-12-15
 
 ### Changed

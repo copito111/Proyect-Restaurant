@@ -63,7 +63,10 @@ const BANNER_IMAGE_PRESETS: readonly ImagePresetOption[] = [
 ];
 
 const LOGO_PRESETS: readonly ImagePresetOption[] = [
-  { label: 'Sello Brasa & Olivo', path: DEFAULT_BRAND_SETTINGS.logoUrl },
+  { label: 'Sello SVG Brasa & Olivo', path: DEFAULT_BRAND_SETTINGS.logoUrl },
+  { label: 'Sello Monocromo Oscuro', path: '/brand/brasa-olivo-mark-mono-dark.svg' },
+  { label: 'Sello Monocromo Claro', path: '/brand/brasa-olivo-mark-mono-light.svg' },
+  { label: 'Sello Fotográfico Clásico', path: '/brand/brasa-olivo-logo.jpg' },
 ];
 
 const EMPTY_BANNER: PromoBannerInput = {

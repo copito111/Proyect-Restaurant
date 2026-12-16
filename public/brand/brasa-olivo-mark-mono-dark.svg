@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Isotipo Monocromo Oscuro Brasa &amp; Olivo">
+  <circle cx="60" cy="60" r="54" stroke="#141A16" stroke-width="3" />
+  <circle cx="60" cy="60" r="49" stroke="#141A16" stroke-width="1" stroke-opacity="0.35" />
+
+  <path
+    d="M60.5 22C60.5 22 77 36.2 77 53.4C77 63.4 70.1 71.2 60.4 71.8C50.7 71.2 43.5 63.5 43.5 53.8C43.5 46.1 47.4 39.2 52.3 33.8C52.7 40.1 56.1 43.4 58.6 44.6C57.3 37.3 58.3 29.2 60.5 22Z"
+    fill="#141A16"
+  />
+  <path
+    d="M60 51C60 51 65.5 56.2 65.5 61.5C65.5 64.9 63.1 67.5 60 67.5C56.9 67.5 54.5 64.9 54.5 61.5C54.5 58.6 56.7 54.8 60 51Z"
+    fill="#FAF8F3"
+  />
+
+  <path d="M32 71.5C38.5 79.5 48.4 84.5 58.5 85.2" stroke="#141A16" stroke-width="2" stroke-linecap="round" />
+  <path d="M34.5 72.5C32.5 64.2 38.6 58.8 46.2 62.5C47.5 68.8 42.2 74.2 34.5 72.5Z" fill="#141A16" />
+  <path d="M44.5 80.5C43.2 73.2 48.8 69.5 55.5 73.2C56.2 79 51.2 82.8 44.5 80.5Z" fill="#141A16" fill-opacity="0.72" />
+
+  <path d="M88 71.5C81.5 79.5 71.6 84.5 61.5 85.2" stroke="#141A16" stroke-width="2" stroke-linecap="round" />
+  <path d="M85.5 72.5C87.5 64.2 81.4 58.8 73.8 62.5C72.5 68.8 77.8 74.2 85.5 72.5Z" fill="#141A16" />
+  <path d="M75.5 80.5C76.8 73.2 71.2 69.5 64.5 73.2C63.8 79 68.8 82.8 75.5 80.5Z" fill="#141A16" fill-opacity="0.72" />
+
+  <circle cx="60" cy="86" r="2.8" fill="#141A16" />
+</svg>
