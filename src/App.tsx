@@ -8,6 +8,7 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { MasonryMenu } from './components/MasonryMenu';
 import { ExperienceSection } from './components/ExperienceSection';
+import { Footer } from './components/Footer';
 import { DishModal } from './components/DishModal';
 import { FlyToCartLayer } from './components/FlyToCartLayer';
 import { CartDrawer } from './components/CartDrawer';
@@ -162,6 +163,14 @@ export default function App() {
         onAddToCart={(dish, img) => launchToCart(dish, '', img)}
       />
       <ExperienceSection onOpenReservation={() => setReservationOpen(true)} />
+      <Footer
+        role={role}
+        onOpenReservation={() => setReservationOpen(true)}
+        onOpenCart={() => setCartOpen(true)}
+        onOpenOrders={() => setOrdersOpen(true)}
+        onOpenAuth={() => openAuthModal('login')}
+        onOpenSideMenu={() => setSideMenuOpen(true)}
+      />
       <DishModal
         dish={selectedDish}
         onClose={() => setSelectedDish(null)}

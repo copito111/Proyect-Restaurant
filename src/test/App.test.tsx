@@ -73,4 +73,23 @@ describe('Brasa & Olivo interactive flows', () => {
     fireEvent.change(sortSelect, { target: { value: 'price-asc' } });
     expect(sortSelect.value).toBe('price-asc');
   });
+
+  it('validates and confirms subscription in the editorial Footer newsletter', () => {
+    render(<App />);
+
+    expect(screen.getByTestId('site-footer')).toBeInTheDocument();
+
+    const emailInput = screen.getByTestId('footer-newsletter-input');
+    const submitBtn = screen.getByTestId('footer-newsletter-submit');
+
+    fireEvent.change(emailInput, { target: { value: 'correo-invalido' } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByTestId('footer-newsletter-error')).toBeInTheDocument();
+
+    fireEvent.change(emailInput, { target: { value: 'camilo@brasaolivo.co' } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByTestId('footer-newsletter-success')).toHaveTextContent(
+      /BRASA10/i,
+    );
+  });
 });
