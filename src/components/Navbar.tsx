@@ -62,15 +62,15 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#141A16]/95 backdrop-blur-md text-[#FAF8F3]">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-8 2xl:max-w-[1520px]">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {onOpenSideMenu && (
             <button
               type="button"
               onClick={onOpenSideMenu}
               data-testid="side-menu-button"
               aria-label="Abrir menú lateral"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] cursor-pointer"
+              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
               {role === 'admin' && pendingOrdersCount > 0 && (
@@ -83,21 +83,21 @@ export function Navbar({
 
           <a
             href="#inicio"
-            className="group flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
+            className="group flex min-w-0 items-center gap-2 sm:gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-[#C97A16]"
           >
             <BrandLogo
               brand={brand}
               size="md"
-              className="transition-transform duration-300 group-hover:scale-105"
+              className="shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
-            <div>
+            <div className="min-w-0">
               <span
                 translate="no"
-                className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]"
+                className="font-display block truncate whitespace-nowrap text-base font-semibold leading-tight tracking-tight text-[#FAF8F3] sm:text-lg 2xl:text-xl"
               >
                 {brand.name}
               </span>
-              <span className="hidden text-xs text-[#B6BEB8] sm:block">
+              <span className="hidden truncate text-xs text-[#B6BEB8] sm:block">
                 {brand.tagline}
               </span>
             </div>
@@ -153,13 +153,14 @@ export function Navbar({
           </button>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {onOpenAuth && role === 'visitante' && (
             <button
               type="button"
               onClick={onOpenAuth}
               data-testid="navbar-auth-button"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] cursor-pointer"
+              aria-label="Iniciar sesión o registrarse"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-[#FAF8F3] transition-colors hover:border-[#C97A16] hover:text-[#E5A243] sm:px-3.5 cursor-pointer"
             >
               <LogIn className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Ingresar</span>
@@ -193,7 +194,7 @@ export function Navbar({
               type="button"
               onClick={onOpenOrders}
               data-testid="orders-button-mobile"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] lg:hidden cursor-pointer"
+              className="relative hidden h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] sm:inline-flex lg:hidden cursor-pointer"
               aria-label={`Mis pedidos (${ordersCount})`}
             >
               <Receipt className="h-4 w-4" />
@@ -207,7 +208,7 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenReservation}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] lg:hidden cursor-pointer"
+            className="hidden h-10 w-10 items-center justify-center rounded-full border border-white/15 text-[#FAF8F3] transition-colors hover:border-[#C97A16] sm:inline-flex lg:hidden cursor-pointer"
             aria-label="Reservar mesa"
           >
             <Calendar className="h-4 w-4" />
@@ -220,7 +221,7 @@ export function Navbar({
             onClick={onOpenCart}
             data-testid="cart-button"
             aria-label={`Abrir carrito (${cartCount} productos)`}
-            className="relative inline-flex items-center gap-2.5 rounded-full bg-[#C97A16] px-4 py-2.5 text-sm font-semibold text-[#141A16] shadow-lg shadow-black/25 transition-colors hover:bg-[#DDA03A] cursor-pointer"
+            className="relative inline-flex h-10 items-center gap-1.5 rounded-full bg-[#C97A16] px-3 text-sm font-semibold text-[#141A16] shadow-lg shadow-black/25 transition-colors hover:bg-[#DDA03A] sm:h-auto sm:gap-2.5 sm:px-4 sm:py-2.5 cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">Tu pedido</span>

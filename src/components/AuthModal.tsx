@@ -294,13 +294,13 @@ export function AuthModal({
             aria-label={mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta cliente'}
             tabIndex={-1}
             data-testid="auth-modal"
-            className="relative grid max-h-[92vh] w-full max-w-[860px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/15 lg:grid-cols-[0.92fr_1.08fr]"
+            className="relative grid max-h-[92dvh] w-full max-w-[860px] grid-cols-1 overflow-hidden rounded-[24px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/15 sm:rounded-[28px] lg:grid-cols-[0.92fr_1.08fr]"
           >
             {/* Left Editorial Showcase Panel (Desktop) */}
             <AuthShowcasePanel brand={brand} mode={mode} />
 
             {/* Right Interactive Form Column */}
-            <div className="flex max-h-[92vh] flex-col overflow-y-auto bg-[#FAF8F3] p-6 sm:p-8">
+            <div className="flex max-h-[92dvh] flex-col overflow-y-auto overscroll-contain bg-[#FAF8F3] p-5 sm:p-8">
               {/* Top Mobile Brand + Close Button */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 lg:hidden">

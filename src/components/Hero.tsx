@@ -130,9 +130,9 @@ export function Hero({ onOpenReservation }: HeroProps) {
       id="inicio"
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setPointerOffset({ x: 0, y: 0 })}
-      className="relative min-h-[160vh] bg-[#141A16] text-[#FAF8F3]"
+      className="relative scroll-mt-20 overflow-x-clip bg-[#141A16] text-[#FAF8F3] lg:min-h-[155vh]"
     >
-      <div className="sticky top-[68px] flex min-h-[calc(100vh-68px)] items-center overflow-hidden">
+      <div className="relative flex items-center overflow-hidden py-8 sm:py-12 lg:sticky lg:top-[68px] lg:min-h-[calc(100vh-68px)] lg:py-0">
         {/* Ambient moving video-style food backdrop */}
         <motion.div
           aria-hidden="true"
@@ -155,7 +155,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#141A16] via-transparent to-[#141A16]/50" />
         </motion.div>
 
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-10 2xl:max-w-[1520px] 2xl:gap-14">
           {/* Left editorial column */}
           <div className="lg:col-span-6">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -174,11 +174,11 @@ export function Hero({ onOpenReservation }: HeroProps) {
               </button>
             </div>
 
-            <h1 className="font-display mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-[#FAF8F3] sm:text-5xl lg:text-6xl [text-wrap:balance]">
+            <h1 className="font-display mt-4 text-3xl font-semibold leading-[1.06] tracking-tight text-[#FAF8F3] sm:mt-5 sm:text-5xl lg:text-6xl 2xl:text-7xl [text-wrap:balance]">
               Fuego lento, producto local y platos pensados para compartir.
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#C6CFC8] sm:text-lg">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#C6CFC8] sm:text-lg 2xl:max-w-2xl 2xl:text-xl">
               Cortes madurados al roble, sabores del Huila y coctelería ahumada
               en mesa. Ordena para tu mesa, pide a domicilio o reserva frente a la brasa.
             </p>
@@ -242,7 +242,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
               }
               transition={{ type: 'spring', stiffness: 120, damping: 20 }}
               data-testid="hero-motion-stage"
-              className="relative mx-auto max-w-lg"
+              className="relative mx-auto max-w-lg 2xl:max-w-2xl"
             >
               {/* Warm ember aura behind the dish */}
               <div

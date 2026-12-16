@@ -98,7 +98,11 @@ export function PromoBannerStrip({
     <section
       aria-label={`Anuncios promocionales (${placement})`}
       data-testid={`promo-strip-${placement}`}
-      className={compact ? 'my-8' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'}
+      className={
+        compact
+          ? 'my-8'
+          : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 2xl:max-w-[1520px]'
+      }
     >
       <div
         className={`grid gap-5 ${

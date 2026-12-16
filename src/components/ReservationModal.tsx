@@ -232,7 +232,7 @@ export function ReservationModal({
             aria-modal="true"
             aria-label="Reservar mesa en Brasa y Olivo"
             tabIndex={-1}
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             <div className="flex items-center justify-between bg-[#141A16] px-6 py-4 text-[#FAF8F3]">
               <div className="flex items-center gap-2.5">

@@ -189,7 +189,7 @@ export function ConciergeChatbot({
             aria-modal="false"
             aria-label={`Asistente gastronómico de ${brand.name}`}
             data-testid="chatbot-panel"
-            className="mb-3 flex max-h-[76vh] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] border border-[#1B2620]/15 bg-[#FAF8F3] text-[#1B2620] shadow-[0_28px_70px_-20px_rgba(10,14,11,0.65)] sm:w-[390px]"
+            className="mb-3 flex max-h-[min(560px,calc(100dvh-10.5rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] border border-[#1B2620]/15 bg-[#FAF8F3] text-[#1B2620] shadow-[0_28px_70px_-20px_rgba(10,14,11,0.65)] sm:w-[390px] 2xl:w-[420px]"
           >
             {/* Header */}
             <div className="flex items-center justify-between bg-[#141A16] px-4 py-3.5 text-[#FAF8F3]">
@@ -248,7 +248,7 @@ export function ConciergeChatbot({
             </div>
 
             {/* Messages Thread */}
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
@@ -330,7 +330,7 @@ export function ConciergeChatbot({
 
             {/* Quick Suggestion Chips */}
             {suggestions.length > 0 && (
-              <div className="flex gap-1.5 overflow-x-auto border-t border-[#1B2620]/8 bg-[#F4EFE4] px-3 py-2">
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-[#1B2620]/8 bg-[#F4EFE4] px-3 py-2">
                 {suggestions.map((chip) => (
                   <button
                     key={chip}

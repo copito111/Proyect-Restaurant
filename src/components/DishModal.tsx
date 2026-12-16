@@ -106,7 +106,7 @@ export function DishModal({
             aria-modal="true"
             aria-labelledby="dish-modal-title"
             tabIndex={-1}
-            className="relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl bg-[#FAF8F3] shadow-2xl md:grid-cols-12"
+            className="relative grid max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl bg-[#FAF8F3] shadow-2xl md:grid-cols-12"
           >
             <button
               type="button"

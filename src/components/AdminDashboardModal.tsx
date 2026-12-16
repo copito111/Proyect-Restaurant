@@ -250,7 +250,7 @@ export function AdminDashboardModal({
             aria-label="Panel administrativo CRUD"
             data-testid="admin-dashboard-modal"
             tabIndex={-1}
-            className="grid h-[92vh] w-full max-w-[1140px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 lg:grid-cols-[270px_1fr]"
+            className="grid h-[92dvh] w-full max-w-[1140px] grid-cols-1 overflow-hidden rounded-[24px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 sm:rounded-[28px] lg:grid-cols-[270px_1fr] 2xl:max-w-[1320px]"
           >
             {/* Left Dark Editorial Command Sidebar (Desktop) */}
             <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#141A16] p-6 text-[#FAF8F3] lg:flex">
@@ -401,16 +401,16 @@ export function AdminDashboardModal({
             {/* Right Warm Linen Workspace */}
             <div className="flex min-h-0 flex-col bg-[#FAF8F3]">
               {/* Top Workspace Header */}
-              <div className="border-b border-[#1B2620]/10 bg-white/85 px-5 py-4 backdrop-blur-sm sm:px-7">
-                <div className="flex items-start justify-between gap-4">
+              <div className="shrink-0 border-b border-[#1B2620]/10 bg-white/85 px-4 py-3 backdrop-blur-sm sm:px-7 sm:py-4">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#A55F0A]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#A55F0A] sm:text-[11px]">
                       {activeMeta.eyebrow}
                     </p>
-                    <h2 className="font-display mt-0.5 text-2xl font-semibold tracking-tight text-[#141A16] [text-wrap:balance]">
+                    <h2 className="font-display mt-0.5 text-xl font-semibold tracking-tight text-[#141A16] sm:text-2xl [text-wrap:balance]">
                       {activeMeta.title}
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#5C665E] [text-wrap:pretty]">
+                    <p className="mt-0.5 hidden text-xs text-[#5C665E] sm:block [text-wrap:pretty]">
                       {activeMeta.subtitle}
                     </p>
                   </div>
@@ -425,8 +425,8 @@ export function AdminDashboardModal({
                   </button>
                 </div>
 
-                {/* Mobile Tab Switcher */}
-                <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl bg-[#EFE9DC] p-1 sm:grid-cols-4 lg:hidden">
+                {/* Mobile & Tablet Single-Row Scrollable Tab Rail */}
+                <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto rounded-2xl bg-[#EFE9DC] p-1 lg:hidden">
                   {navItems.map((item) => {
                     const active = activeTab === item.id;
                     return (
@@ -435,9 +435,9 @@ export function AdminDashboardModal({
                         type="button"
                         data-testid={`admin-tab-mobile-${item.id}`}
                         onClick={() => setActiveTab(item.id)}
-                        className={`rounded-xl px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#141A16] text-[#FAF8F3]'
+                            ? 'bg-[#141A16] text-[#FAF8F3] shadow-xs'
                             : 'text-[#4A554D] hover:text-[#141A16]'
                         }`}
                       >
@@ -446,61 +446,60 @@ export function AdminDashboardModal({
                     );
                   })}
                 </div>
+              </div>
 
+              {/* Scrollable CRUD Canvas (includes KPI strip so mobile retains generous vertical scroll room) */}
+              <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-5">
                 {/* Compact Executive KPI Strip */}
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-5 sm:grid-cols-4 sm:gap-2.5">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#1B2620]/8 bg-white px-3 py-2.5 sm:gap-3 sm:px-3.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C97A16]/15 text-[#A55F0A]">
                       <Clock className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-medium text-[#5C665E]">Por confirmar</p>
+                      <p className="truncate text-[10px] font-medium text-[#5C665E]">Por confirmar</p>
                       <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
                         {pendingCount}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#1B2620]/8 bg-white px-3 py-2.5 sm:gap-3 sm:px-3.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2F6B4F]/15 text-[#2F6B4F]">
                       <CheckCircle2 className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-medium text-[#5C665E]">Confirmados</p>
+                      <p className="truncate text-[10px] font-medium text-[#5C665E]">Confirmados</p>
                       <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
                         {confirmedCount}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#1B2620]/8 bg-white px-3 py-2.5 sm:gap-3 sm:px-3.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#141A16]/8 text-[#141A16]">
                       <UtensilsCrossed className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-medium text-[#5C665E]">Platos activos</p>
+                      <p className="truncate text-[10px] font-medium text-[#5C665E]">Platos activos</p>
                       <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
                         {dishes.length}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#1B2620]/8 bg-white px-3 py-2.5 sm:gap-3 sm:px-3.5">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2F6B4F]/12 text-[#2F6B4F]">
                       <TrendingUp className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[10px] font-medium text-[#5C665E]">Ventas activas</p>
+                      <p className="truncate text-[10px] font-medium text-[#5C665E]">Ventas activas</p>
                       <p className="truncate font-display text-base font-semibold leading-tight text-[#141A16] tabular-nums">
                         {formatCop(confirmedRevenue)}
                       </p>
                     </div>
                   </div>
                 </div>
-              </div>
-
-              {/* Scrollable CRUD Canvas */}
-              <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-7">
                 {activeTab === 'orders' && (
                   <AdminOrdersTab
                     orders={orders}
