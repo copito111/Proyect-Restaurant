@@ -3,6 +3,7 @@ import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -16,6 +17,7 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
+import { formatCop } from '../utils/menu';
 
 interface HeroProps {
   readonly onOpenReservation: () => void;
@@ -26,7 +28,7 @@ interface HeroReelScene {
   readonly tag: string;
   readonly title: string;
   readonly caption: string;
-  readonly price: string;
+  readonly priceCop: number;
   readonly image: string;
 }
 
@@ -36,7 +38,7 @@ const REEL_SCENES: readonly HeroReelScene[] = [
     tag: 'Brasa viva · 28 días',
     title: 'Picanha madurada al roble',
     caption: 'Costra dorada, chimichurri fresco y sal en escamas',
-    price: '$74.000',
+    priceCop: 74000,
     image: '/dishes/picanha-brasa.jpg',
   },
   {
@@ -44,7 +46,7 @@ const REEL_SCENES: readonly HeroReelScene[] = [
     tag: 'Parrilla de mar',
     title: 'Pulpo glaseado & criolla',
     caption: 'Pimentón ahumado sobre puré sedoso de papa criolla',
-    price: '$68.000',
+    priceCop: 68000,
     image: '/dishes/pulpo-parrilla.jpg',
   },
   {
@@ -52,7 +54,7 @@ const REEL_SCENES: readonly HeroReelScene[] = [
     tag: 'Origen huilense',
     title: 'Costillas BBQ al café',
     caption: 'Reducción de espresso del Huila, panela y humo lento',
-    price: '$62.000',
+    priceCop: 62000,
     image: '/dishes/costillas-cafe.jpg',
   },
   {
@@ -60,7 +62,7 @@ const REEL_SCENES: readonly HeroReelScene[] = [
     tag: 'Coctelería de autor',
     title: 'Negroni en madera de cafeto',
     caption: 'Ginebra botánica, vermut rojo y humo aromático en mesa',
-    price: '$38.000',
+    priceCop: 38000,
     image: '/dishes/negroni-ahumado.jpg',
   },
 ];
@@ -71,6 +73,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
   const [autoPlay, setAutoPlay] = useState(true);
   const [scrollDriven, setScrollDriven] = useState(false);
   const [pointerOffset, setPointerOffset] = useState({ x: 0, y: 0 });
+  const prefersReducedMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -104,16 +107,17 @@ export function Hero({ onOpenReservation }: HeroProps) {
 
   // Ambient video-like reel cycling while at the top of the page
   useEffect(() => {
-    if (!autoPlay || scrollDriven) return;
+    if (!autoPlay || scrollDriven || prefersReducedMotion) return;
     const timer = window.setInterval(() => {
       setActiveScene((prev) => (prev + 1) % REEL_SCENES.length);
     }, 4200);
     return () => window.clearInterval(timer);
-  }, [autoPlay, scrollDriven]);
+  }, [autoPlay, scrollDriven, prefersReducedMotion]);
 
   const current = REEL_SCENES[activeScene];
 
   const handleMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
@@ -170,29 +174,29 @@ export function Hero({ onOpenReservation }: HeroProps) {
               </button>
             </div>
 
-            <h1 className="font-display mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-[#FAF8F3] sm:text-5xl lg:text-6xl">
+            <h1 className="font-display mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-[#FAF8F3] sm:text-5xl lg:text-6xl [text-wrap:balance]">
               Fuego lento, producto local y platos pensados para compartir.
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#C6CFC8] sm:text-lg">
-              Desliza hacia abajo para ver nuestros platos estrella en movimiento y
-              explora la carta interactiva con salto directo al carrito.
+              Cortes madurados al roble, sabores del Huila y coctelería ahumada
+              en mesa. Ordena para tu mesa, pide a domicilio o reserva frente a la brasa.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <a
                 href="#carta"
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#C97A16] px-6 py-3.5 text-sm font-semibold text-[#141A16] shadow-lg shadow-black/30 transition-all hover:bg-[#DDA03A]"
+                className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[#C97A16] px-6 py-3.5 text-sm font-semibold text-[#141A16] shadow-lg shadow-black/30 transition-colors hover:bg-[#DDA03A]"
               >
                 Explorar la carta
-                <ArrowDown className="h-4 w-4" />
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </a>
               <button
                 type="button"
                 onClick={onOpenReservation}
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-[#FAF8F3] backdrop-blur-sm transition-colors hover:border-[#E5A243] hover:text-[#E5A243] cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-[#FAF8F3] backdrop-blur-sm transition-colors hover:border-[#E5A243] hover:text-[#E5A243] cursor-pointer"
               >
-                <Calendar className="h-4 w-4" />
+                <Calendar className="h-4 w-4" aria-hidden="true" />
                 Reservar mesa
               </button>
             </div>
@@ -218,16 +222,24 @@ export function Hero({ onOpenReservation }: HeroProps) {
           {/* Right scroll-choreographed cinematic food stage */}
           <div className="relative lg:col-span-6">
             <motion.div
-              style={{
-                x: dishX,
-                y: dishY,
-                scale: dishScale,
-                rotate: dishRotate,
-              }}
-              animate={{
-                translateX: pointerOffset.x,
-                translateY: pointerOffset.y,
-              }}
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : {
+                      x: dishX,
+                      y: dishY,
+                      scale: dishScale,
+                      rotate: dishRotate,
+                    }
+              }
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : {
+                      translateX: pointerOffset.x,
+                      translateY: pointerOffset.y,
+                    }
+              }
               transition={{ type: 'spring', stiffness: 120, damping: 20 }}
               data-testid="hero-motion-stage"
               className="relative mx-auto max-w-lg"
@@ -245,10 +257,14 @@ export function Hero({ onOpenReservation }: HeroProps) {
                       key={current.id}
                       src={current.image}
                       alt={current.title}
-                      initial={{ opacity: 0, scale: 1.12, y: 16 }}
-                      animate={{ opacity: 1, scale: 1.02, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96, y: -16 }}
-                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      width={800}
+                      height={600}
+                      fetchPriority="high"
+                      decoding="async"
+                      initial={{ opacity: 0, scale: 1.06, y: 12 }}
+                      animate={{ opacity: 1, scale: 1.01, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.98, y: -12 }}
+                      transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
                       className="hero-ken-burns h-full w-full object-cover"
                     />
                   </AnimatePresence>
@@ -256,10 +272,10 @@ export function Hero({ onOpenReservation }: HeroProps) {
                   {/* Top scene tag */}
                   <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141A16]/80 px-3 py-1 text-xs font-semibold text-[#E8B15E] backdrop-blur-md">
-                      <Flame className="h-3.5 w-3.5" />
+                      <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                       {current.tag}
                     </span>
-                    <span className="rounded-full bg-[#141A16]/80 px-2.5 py-1 text-xs font-semibold text-[#D6DDD8] backdrop-blur-md">
+                    <span className="rounded-full bg-[#141A16]/80 px-2.5 py-1 text-xs font-semibold text-[#D6DDD8] backdrop-blur-md tabular-nums">
                       0{activeScene + 1} / 0{REEL_SCENES.length}
                     </span>
                   </div>
@@ -275,8 +291,8 @@ export function Hero({ onOpenReservation }: HeroProps) {
                           {current.caption}
                         </p>
                       </div>
-                      <span className="shrink-0 text-base font-bold text-[#E8B15E]">
-                        {current.price}
+                      <span className="shrink-0 text-base font-bold text-[#E8B15E] tabular-nums">
+                        {formatCop(current.priceCop)}
                       </span>
                     </div>
                   </div>
@@ -295,7 +311,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
                         setActiveScene(idx);
                       }}
                       aria-label={`Ver plato destacado: ${scene.title}`}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                      className={`h-2.5 rounded-full transition-[width,background-color] duration-200 cursor-pointer ${
                         idx === activeScene
                           ? 'w-8 bg-[#C97A16]'
                           : 'w-2.5 bg-white/25 hover:bg-white/50'
@@ -304,7 +320,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
                   ))}
                 </div>
                 <span className="text-xs text-[#9AA69D]">
-                  Desliza hacia abajo para mover el plato ↓
+                  Especialidades de temporada
                 </span>
               </div>
 

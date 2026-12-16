@@ -6,6 +6,14 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ## [Unreleased]
 
+### Changed
+
+- Auditoría integral de UX, accesibilidad, rendimiento y motion (`fix/ux-a11y-motion-perf`):
+  - **Accesibilidad y foco:** Focus trap y bloqueo de scroll en modales/drawers (`useEscapeKey`), `role="dialog"` en `CartDrawer`, disparador nativo de teclado en `DishCard`, skip link + `<main>`, contraste AA en textos secundarios y soporte completo de `prefers-reduced-motion` (`MotionConfig` y `FlyToCartLayer`).
+  - **Flujos críticos:** Corrección de trampa de recibo en `CartDrawer`, validación inline de espacios en blanco y `<label>`/`autoComplete`, fecha en zona horaria `America/Bogota` con bloqueo de lunes/horarios pasados y persistencia en `ReservationModal`, deshacer al quitar ítems y selector de cantidad en `DishModal`.
+  - **Mis pedidos (`OrdersModal`):** Línea de progreso en cocina en modo solo lectura para el cliente (`aria-current="step"`), barra GPU con `scaleX`, botón *Volver a pedir* y limpieza de historial con confirmación en dos clics.
+  - **Rendimiento y copy:** Optimización progresiva de las 18 fotografías de platos (`12.22 MB → 2.37 MB`) y logo (`322 KB → 12.3 KB`), `public/favicon.svg`, `fetchPriority="high"` en hero, cabecera `Cache-Control` para `/assets/` en `vercel.json` y copy gastronómico libre de jerga técnica.
+
 ## [1.1.1] - 2026-12-15
 
 ### Changed

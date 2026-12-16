@@ -43,12 +43,12 @@ describe('order history state helpers', () => {
   });
 });
 
-describe('OrdersModal & kitchen tracking integration', () => {
+describe('OrdersModal & read-only kitchen tracking integration', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it('persists submitted orders to localStorage and allows interactive status tracking', () => {
+  it('persists submitted orders, shows read-only timeline, supports reorder and 2-step history clear', () => {
     render(<App />);
 
     // Add a dish and submit checkout
@@ -85,19 +85,24 @@ describe('OrdersModal & kitchen tracking integration', () => {
       within(ordersDialog).getByText(/1x Volcán de cacao colombiano 70%/),
     ).toBeInTheDocument();
 
-    // Advance interactive timeline: Recibido -> En brasas -> Listo
+    // Kitchen steps are read-only list items (not interactive buttons)
     const stepRecibido = screen.getByTestId(`order-${orderCode}-step-recibido`);
     const stepBrasas = screen.getByTestId(`order-${orderCode}-step-en_brasas`);
-    const stepListo = screen.getByTestId(`order-${orderCode}-step-listo`);
+    expect(stepRecibido.tagName).toBe('LI');
+    expect(stepRecibido).toHaveAttribute('aria-current', 'step');
+    expect(stepBrasas).not.toHaveAttribute('aria-current');
 
-    expect(stepRecibido).toHaveAttribute('aria-pressed', 'true');
-
+    // Clicking a step does NOT mutate kitchen status on client view
     fireEvent.click(stepBrasas);
-    expect(stepBrasas).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Preparando al fuego vivo')).toBeInTheDocument();
+    expect(stepRecibido).toHaveAttribute('aria-current', 'step');
 
-    fireEvent.click(stepListo);
-    expect(stepListo).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Listo para servir o despachar')).toBeInTheDocument();
+    // Two-click clear history confirmation
+    const clearBtn = screen.getByTestId('clear-orders-history-button');
+    fireEvent.click(clearBtn);
+    expect(clearBtn).toHaveTextContent('Confirmar limpieza');
+    fireEvent.click(clearBtn);
+    expect(
+      within(ordersDialog).getByText('Aún no tienes pedidos confirmados'),
+    ).toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calendar,
@@ -75,14 +76,18 @@ export function SideMenuDrawer({
   onOpenCart,
   onOpenReservation,
 }: SideMenuDrawerProps) {
-  useEscapeKey(open, onClose);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useEscapeKey(open, onClose, drawerRef);
   const meta = ROLE_META[role];
 
   const handleNavigateSection = (hash: string) => {
     onClose();
     const target = document.querySelector(hash);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     }
   };
 
@@ -97,16 +102,18 @@ export function SideMenuDrawer({
           className="fixed inset-0 z-50 flex justify-start bg-[#141A16]/75 backdrop-blur-sm"
         >
           <motion.aside
+            ref={drawerRef}
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Menú lateral de navegación"
             data-testid="side-menu-drawer"
-            className="flex h-full w-full max-w-sm flex-col bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            tabIndex={-1}
+            className="flex h-full w-full max-w-sm flex-col overscroll-contain bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             {/* Brand + Close Header */}
             <div className="bg-[#141A16] px-6 py-5 text-[#FAF8F3]">

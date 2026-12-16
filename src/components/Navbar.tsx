@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { motion, useAnimationControls } from 'framer-motion';
+import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import {
   Calendar,
   LogIn,
@@ -48,15 +48,15 @@ export function Navbar({
   onOpenOrders,
 }: NavbarProps) {
   const cartControls = useAnimationControls();
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (cartImpactTick === 0) return;
+    if (cartImpactTick === 0 || prefersReducedMotion) return;
     void cartControls.start({
-      scale: [1, 1.22, 0.94, 1.06, 1],
-      rotate: [0, -8, 6, -3, 0],
-      transition: { duration: 0.48, ease: 'easeOut' },
+      scale: [1, 1.16, 0.96, 1.04, 1],
+      transition: { duration: 0.32, ease: [0.23, 1, 0.32, 1] },
     });
-  }, [cartImpactTick, cartControls]);
+  }, [cartImpactTick, cartControls, prefersReducedMotion]);
 
   const firstName = user ? user.name.split(' ')[0] : '';
 
@@ -91,7 +91,10 @@ export function Navbar({
               className="transition-transform duration-300 group-hover:scale-105"
             />
             <div>
-              <span className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
+              <span
+                translate="no"
+                className="font-display block text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]"
+              >
                 {brand.name}
               </span>
               <span className="hidden text-xs text-[#B6BEB8] sm:block">
