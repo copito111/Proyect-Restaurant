@@ -93,6 +93,10 @@ export interface AuthActionResult {
   readonly error?: string;
 }
 
+export type PasswordResetRequestResult =
+  | { readonly ok: true; readonly code: string; readonly email: string }
+  | { readonly ok: false; readonly error: string };
+
 export function registerUserAccount(
   users: readonly UserAccount[],
   input: {
@@ -228,9 +232,74 @@ export function removeUserAccount(
   };
 }
 
+export function findAccountForRecovery(
+  users: readonly UserAccount[],
+  email: string,
+):
+  | { readonly ok: true; readonly user: UserAccount }
+  | { readonly ok: false; readonly error: string } {
+  const cleanEmail = normalizeEmail(email);
+  const emailError = validateEmailField(cleanEmail);
+  if (emailError) return { ok: false, error: emailError };
+
+  const match = users.find((u) => normalizeEmail(u.email) === cleanEmail);
+  if (!match) {
+    return {
+      ok: false,
+      error: 'No encontramos ninguna cuenta registrada con ese correo.',
+    };
+  }
+  if (match.id === ROOT_ADMIN_ID) {
+    return {
+      ok: false,
+      error:
+        'La cuenta de administrador principal está protegida y no admite restablecimiento público.',
+    };
+  }
+  return { ok: true, user: match };
+}
+
+export function resetAccountPassword(
+  users: readonly UserAccount[],
+  email: string,
+  newPassword: string,
+):
+  | { readonly ok: true; readonly users: UserAccount[] }
+  | { readonly ok: false; readonly error: string } {
+  const lookup = findAccountForRecovery(users, email);
+  if (!lookup.ok) return lookup;
+
+  const strength = evaluatePasswordStrength(newPassword);
+  if (!strength.isValid) {
+    return {
+      ok: false,
+      error:
+        'La nueva contraseña debe tener mín. 8 caracteres, mayúscula, minúscula, número y símbolo.',
+    };
+  }
+  if (lookup.user.password === newPassword) {
+    return {
+      ok: false,
+      error: 'La nueva contraseña debe ser diferente a tu contraseña actual.',
+    };
+  }
+
+  return {
+    ok: true,
+    users: users.map((u) =>
+      u.id === lookup.user.id ? { ...u, password: newPassword } : u,
+    ),
+  };
+}
+
 export function useAuth() {
   const [accounts, setAccounts] = useState<UserAccount[]>(readInitialUsers);
   const [sessionState, setSessionState] = useState(readInitialSessionId);
+  const [pendingReset, setPendingReset] = useState<{
+    readonly email: string;
+    readonly code: string;
+    readonly expiresAt: number;
+  } | null>(null);
   const sessionUserId = sessionState.id;
 
   useEffect(() => {
@@ -348,6 +417,53 @@ export function useAuth() {
     [accounts, sessionUserId],
   );
 
+  const requestPasswordReset = useCallback(
+    (email: string): PasswordResetRequestResult => {
+      const lookup = findAccountForRecovery(accounts, email);
+      if (!lookup.ok) return { ok: false, error: lookup.error };
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const cleanEmail = normalizeEmail(lookup.user.email);
+      setPendingReset({
+        email: cleanEmail,
+        code,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      });
+      return { ok: true, code, email: cleanEmail };
+    },
+    [accounts],
+  );
+
+  const confirmPasswordReset = useCallback(
+    (email: string, code: string, newPassword: string): AuthActionResult => {
+      const cleanEmail = normalizeEmail(email);
+      if (!pendingReset || pendingReset.email !== cleanEmail) {
+        return {
+          ok: false,
+          error: 'Solicita primero un código de verificación para este correo.',
+        };
+      }
+      if (Date.now() > pendingReset.expiresAt) {
+        setPendingReset(null);
+        return {
+          ok: false,
+          error: 'El código expiró. Solicita un nuevo código de recuperación.',
+        };
+      }
+      if (code.trim() !== pendingReset.code) {
+        return {
+          ok: false,
+          error: 'El código de 6 dígitos no coincide. Verifícalo e intenta de nuevo.',
+        };
+      }
+      const updated = resetAccountPassword(accounts, cleanEmail, newPassword);
+      if (!updated.ok) return { ok: false, error: updated.error };
+      setAccounts(updated.users);
+      setPendingReset(null);
+      return { ok: true };
+    },
+    [accounts, pendingReset],
+  );
+
   return {
     user,
     role,
@@ -359,5 +475,7 @@ export function useAuth() {
     createUser,
     updateUser,
     deleteUser,
+    requestPasswordReset,
+    confirmPasswordReset,
   };
 }
