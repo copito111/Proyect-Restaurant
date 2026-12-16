@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PromoBanner, PromoBannerInput } from '../types/restaurant';
+import {
+  apiCreateBanner,
+  apiDeleteBanner,
+  apiFetchBanners,
+  apiUpdateBanner,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const BANNERS_STORAGE_KEY = 'brasa-olivo.banners.v1';
 
@@ -138,25 +146,58 @@ export function useBanners() {
     }
   }, [banners]);
 
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchBanners();
+      if (active && res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        setBanners(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const createBanner = useCallback((input: PromoBannerInput) => {
-    setBanners((prev) => createBannerEntry(prev, input).banners);
+    setBanners((prev) => {
+      const result = createBannerEntry(prev, input);
+      if (isPostgresApiActive()) {
+        void apiCreateBanner(result.created);
+      }
+      return result.banners;
+    });
   }, []);
 
   const updateBanner = useCallback(
     (bannerId: string, patch: Partial<PromoBannerInput>) => {
       setBanners((prev) => updateBannerEntry(prev, bannerId, patch));
+      if (isPostgresApiActive()) {
+        void apiUpdateBanner(bannerId, patch);
+      }
     },
     [],
   );
 
   const toggleBannerActive = useCallback((bannerId: string) => {
     setBanners((prev) =>
-      prev.map((b) => (b.id === bannerId ? { ...b, active: !b.active } : b)),
+      prev.map((b) => {
+        if (b.id !== bannerId) return b;
+        const nextActive = !b.active;
+        if (isPostgresApiActive()) {
+          void apiUpdateBanner(bannerId, { active: nextActive });
+        }
+        return { ...b, active: nextActive };
+      }),
     );
   }, []);
 
   const deleteBanner = useCallback((bannerId: string) => {
     setBanners((prev) => deleteBannerEntry(prev, bannerId));
+    if (isPostgresApiActive()) {
+      void apiDeleteBanner(bannerId);
+    }
   }, []);
 
   const resetBanners = useCallback(() => {

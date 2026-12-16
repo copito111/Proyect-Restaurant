@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import type {
+  CartItem,
   Dish,
   DishCategory,
   FlyingDish,
@@ -11,6 +13,7 @@ import { useBanners } from './hooks/useBanners';
 import { useDishes } from './hooks/useDishes';
 import { useCart } from './hooks/useCart';
 import { useOrderHistory } from './hooks/useOrderHistory';
+import { useReservations } from './hooks/useReservations';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { PromoBannerStrip } from './components/PromoBannerStrip';
@@ -59,12 +62,18 @@ export default function App() {
   const {
     orders,
     addOrder,
-    updateStatus,
     confirmOrder,
     rejectOrder,
     updateOrder,
     deleteOrder,
+    clearOrders,
   } = useOrderHistory();
+  const {
+    reservations,
+    addReservation,
+    updateReservationStatus,
+    deleteReservation,
+  } = useReservations();
 
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [requestedCategory, setRequestedCategory] = useState<{
@@ -155,7 +164,12 @@ export default function App() {
           break;
         case 'scroll-menu': {
           const target = document.querySelector('#carta');
-          if (target) target.scrollIntoView({ behavior: 'smooth' });
+          if (target) {
+            const reduced =
+              typeof window !== 'undefined' &&
+              window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+          }
           break;
         }
       }
@@ -180,13 +194,23 @@ export default function App() {
     }
     const target = document.querySelector('#carta');
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     }
   }, []);
 
   const launchToCart = useCallback(
-    (dish: Dish, note: string, sourceImageEl: HTMLImageElement | null) => {
-      addItem(dish, note);
+    (
+      dish: Dish,
+      note: string,
+      sourceImageEl: HTMLImageElement | null,
+      quantity = 1,
+    ) => {
+      for (let i = 0; i < quantity; i++) {
+        addItem(dish, note);
+      }
       showToast(dish);
 
       const cartRect = cartButtonRef.current?.getBoundingClientRect();
@@ -218,51 +242,72 @@ export default function App() {
     setImpactTick((prev) => prev + 1);
   }, []);
 
+  const handleReorder = useCallback(
+    (orderItems: readonly CartItem[]) => {
+      for (const entry of orderItems) {
+        for (let i = 0; i < entry.quantity; i++) {
+          addItem(entry.dish, entry.note);
+        }
+      }
+      setCartOpen(true);
+    },
+    [addItem],
+  );
+
   return (
-    <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
-      <Navbar
-        brand={brand}
-        cartCount={totalItems}
-        ordersCount={visibleOrders.length}
-        pendingOrdersCount={pendingOrdersCount}
-        user={user}
-        role={role}
-        cartImpactTick={impactTick}
-        cartButtonRef={cartButtonRef}
-        onOpenSideMenu={() => setSideMenuOpen(true)}
-        onOpenAuth={() => openAuthModal('login')}
-        onOpenAdmin={() => setAdminOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenReservation={() => setReservationOpen(true)}
-        onOpenOrders={() => setOrdersOpen(true)}
-      />
-      <Hero onOpenReservation={() => setReservationOpen(true)} />
-      <PromoBannerStrip
-        banners={banners}
-        placement="hero-below"
-        onAction={handleBannerAction}
-      />
-      <MasonryMenu
-        dishes={dishes}
-        cartQuantities={cartQuantities}
-        requestedCategory={requestedCategory}
-        midBanner={
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#FAF8F3] text-[#1B2620]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:bg-[#C97A16] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#141A16] focus:shadow-lg"
+        >
+          Saltar al contenido principal
+        </a>
+        <Navbar
+          brand={brand}
+          cartCount={totalItems}
+          ordersCount={visibleOrders.length}
+          pendingOrdersCount={pendingOrdersCount}
+          user={user}
+          role={role}
+          cartImpactTick={impactTick}
+          cartButtonRef={cartButtonRef}
+          onOpenSideMenu={() => setSideMenuOpen(true)}
+          onOpenAuth={() => openAuthModal('login')}
+          onOpenAdmin={() => setAdminOpen(true)}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenReservation={() => setReservationOpen(true)}
+          onOpenOrders={() => setOrdersOpen(true)}
+        />
+        <main id="main-content">
+          <Hero onOpenReservation={() => setReservationOpen(true)} />
           <PromoBannerStrip
             banners={banners}
-            placement="menu-mid"
+            placement="hero-below"
             onAction={handleBannerAction}
-            compact
           />
-        }
-        onInspectDish={setSelectedDish}
-        onAddToCart={(dish, img) => launchToCart(dish, '', img)}
-      />
-      <ExperienceSection onOpenReservation={() => setReservationOpen(true)} />
-      <PromoBannerStrip
-        banners={banners}
-        placement="pre-footer"
-        onAction={handleBannerAction}
-      />
+          <MasonryMenu
+            dishes={dishes}
+            cartQuantities={cartQuantities}
+            requestedCategory={requestedCategory}
+            midBanner={
+              <PromoBannerStrip
+                banners={banners}
+                placement="menu-mid"
+                onAction={handleBannerAction}
+                compact
+              />
+            }
+            onInspectDish={setSelectedDish}
+            onAddToCart={(dish, img) => launchToCart(dish, '', img)}
+          />
+          <ExperienceSection onOpenReservation={() => setReservationOpen(true)} />
+          <PromoBannerStrip
+            banners={banners}
+            placement="pre-footer"
+            onAction={handleBannerAction}
+          />
+        </main>
       <Footer
         brand={brand}
         role={role}
@@ -275,7 +320,7 @@ export default function App() {
       <DishModal
         dish={selectedDish}
         onClose={() => setSelectedDish(null)}
-        onAddWithNote={(dish, note, img) => launchToCart(dish, note, img)}
+        onAddWithNote={(dish, note, img, qty) => launchToCart(dish, note, img, qty)}
       />
       <FlyToCartLayer
         flyingDishes={flyingDishes}
@@ -323,6 +368,7 @@ export default function App() {
         brand={brand}
         banners={banners}
         orders={orders}
+        reservations={reservations}
         dishes={dishes}
         users={users}
         onClose={() => setAdminOpen(false)}
@@ -331,6 +377,8 @@ export default function App() {
         onRejectOrder={rejectOrder}
         onUpdateOrder={updateOrder}
         onDeleteOrder={deleteOrder}
+        onUpdateReservationStatus={updateReservationStatus}
+        onDeleteReservation={deleteReservation}
         onCreateDish={createDish}
         onUpdateDish={updateDish}
         onDeleteDish={deleteDish}
@@ -353,7 +401,7 @@ export default function App() {
         defaultCustomerName={user?.name ?? ''}
         customerEmail={user?.email}
         onClose={() => setCartOpen(false)}
-        onQuickAdd={(dish) => addItem(dish, '')}
+        onQuickAdd={(dish, note = '') => addItem(dish, note)}
         onUpdateQuantity={updateQuantity}
         onRemoveItem={removeItem}
         onClearCart={clearCart}
@@ -361,13 +409,17 @@ export default function App() {
       />
       <ReservationModal
         open={reservationOpen}
+        defaultGuestName={user?.name ?? ''}
+        guestEmail={user?.email}
         onClose={() => setReservationOpen(false)}
+        onReservationCreated={addReservation}
       />
       <OrdersModal
         open={ordersOpen}
         orders={visibleOrders}
         onClose={() => setOrdersOpen(false)}
-        onUpdateStatus={updateStatus}
+        onReorder={handleReorder}
+        onClearHistory={clearOrders}
       />
       <ConciergeChatbot
         brand={brand}
@@ -381,5 +433,6 @@ export default function App() {
         onAction={handleChatAction}
       />
     </div>
+    </MotionConfig>
   );
 }

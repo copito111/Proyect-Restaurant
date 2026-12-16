@@ -10,6 +10,18 @@ import {
   validateEmailField,
   validateNameField,
 } from '../utils/authValidation';
+import {
+  apiConfirmPasswordReset,
+  apiCreateUser,
+  apiDeleteUser,
+  apiFetchUsers,
+  apiLogin,
+  apiRegister,
+  apiRequestPasswordReset,
+  apiUpdateUser,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const USERS_STORAGE_KEY = 'brasa-olivo.users.v1';
 const SESSION_STORAGE_KEY = 'brasa-olivo.session.v1';
@@ -311,6 +323,27 @@ export function useAuth() {
   }, [accounts]);
 
   useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchUsers();
+      if (!active || !res.ok || !Array.isArray(res.data) || res.data.length === 0) {
+        return;
+      }
+      setAccounts((prev) => {
+        const byId = new Map(prev.map((u) => [u.id, u]));
+        return res.data!.map((remote) => ({
+          ...remote,
+          password: byId.get(remote.id)?.password ?? '',
+        }));
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     try {
       if (!sessionState.id) {
         window.localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -347,6 +380,9 @@ export function useAuth() {
       const result = authenticateUserAccount(accounts, email, password);
       if (!result.ok) return { ok: false, error: result.error };
       setSessionState({ id: result.user.id, persistent: rememberMe });
+      if (isPostgresApiActive()) {
+        void apiLogin(email, password);
+      }
       return { ok: true };
     },
     [accounts],
@@ -358,6 +394,9 @@ export function useAuth() {
       if (!result.ok) return { ok: false, error: result.error };
       setAccounts(result.users);
       setSessionState({ id: result.user.id, persistent: true });
+      if (isPostgresApiActive()) {
+        void apiRegister(input);
+      }
       return { ok: true };
     },
     [accounts],
@@ -389,6 +428,9 @@ export function useAuth() {
       const result = registerUserAccount(accounts, input);
       if (!result.ok) return { ok: false, error: result.error };
       setAccounts(result.users);
+      if (isPostgresApiActive()) {
+        void apiCreateUser(input);
+      }
       return { ok: true };
     },
     [accounts],
@@ -399,6 +441,9 @@ export function useAuth() {
       const result = updateUserAccount(accounts, userId, patch);
       if (!result.ok) return { ok: false, error: result.error };
       setAccounts(result.users);
+      if (isPostgresApiActive()) {
+        void apiUpdateUser(userId, patch);
+      }
       return { ok: true };
     },
     [accounts],
@@ -412,13 +457,31 @@ export function useAuth() {
       if (sessionUserId === userId) {
         setSessionState({ id: null, persistent: true });
       }
+      if (isPostgresApiActive()) {
+        void apiDeleteUser(userId);
+      }
       return { ok: true };
     },
     [accounts, sessionUserId],
   );
 
   const requestPasswordReset = useCallback(
-    (email: string): PasswordResetRequestResult => {
+    async (email: string): Promise<PasswordResetRequestResult> => {
+      if (isPostgresApiActive()) {
+        const res = await apiRequestPasswordReset(email);
+        if (!res.ok || !res.data) {
+          return {
+            ok: false,
+            error: res.error ?? 'No fue posible iniciar la recuperación.',
+          };
+        }
+        return {
+          ok: true,
+          code: res.data.code ?? '',
+          email: res.data.email,
+        };
+      }
+
       const lookup = findAccountForRecovery(accounts, email);
       if (!lookup.ok) return { ok: false, error: lookup.error };
       const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -434,8 +497,26 @@ export function useAuth() {
   );
 
   const confirmPasswordReset = useCallback(
-    (email: string, code: string, newPassword: string): AuthActionResult => {
+    async (
+      email: string,
+      code: string,
+      newPassword: string,
+    ): Promise<AuthActionResult> => {
       const cleanEmail = normalizeEmail(email);
+
+      if (isPostgresApiActive()) {
+        const res = await apiConfirmPasswordReset(cleanEmail, code, newPassword);
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: res.error ?? 'No fue posible actualizar la contraseña.',
+          };
+        }
+        const synced = resetAccountPassword(accounts, cleanEmail, newPassword);
+        if (synced.ok) setAccounts(synced.users);
+        return { ok: true };
+      }
+
       if (!pendingReset || pendingReset.email !== cleanEmail) {
         return {
           ok: false,

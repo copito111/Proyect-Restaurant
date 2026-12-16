@@ -3,13 +3,28 @@ import type { CartItem, Dish } from '../types/restaurant';
 
 const STORAGE_KEY = 'brasa-olivo.cart.v1';
 
+function isValidCartItem(entry: unknown): entry is CartItem {
+  if (!entry || typeof entry !== 'object') return false;
+  const candidate = entry as Partial<CartItem>;
+  return (
+    Boolean(candidate.dish) &&
+    typeof candidate.dish?.id === 'string' &&
+    typeof candidate.dish?.name === 'string' &&
+    typeof candidate.dish?.priceCop === 'number' &&
+    Number.isFinite(candidate.dish.priceCop) &&
+    typeof candidate.quantity === 'number' &&
+    candidate.quantity > 0 &&
+    typeof candidate.note === 'string'
+  );
+}
+
 function readInitialCart(): CartItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+    return Array.isArray(parsed) ? parsed.filter(isValidCartItem) : [];
   } catch {
     return [];
   }

@@ -4,6 +4,14 @@ import type {
   OrderDecision,
   SubmittedOrder,
 } from '../types/restaurant';
+import {
+  apiCreateOrder,
+  apiDeleteOrder,
+  apiFetchOrders,
+  apiUpdateOrder,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const ORDERS_STORAGE_KEY = 'brasa-olivo.orders.v1';
 
@@ -13,6 +21,18 @@ const STATUS_SEQUENCE: readonly KitchenStatus[] = [
   'listo',
 ];
 
+function isValidOrderEntry(entry: unknown): entry is SubmittedOrder {
+  if (!entry || typeof entry !== 'object') return false;
+  const candidate = entry as Partial<SubmittedOrder>;
+  return (
+    typeof candidate.code === 'string' &&
+    typeof candidate.customerName === 'string' &&
+    typeof candidate.total === 'number' &&
+    Number.isFinite(candidate.total) &&
+    Array.isArray(candidate.items)
+  );
+}
+
 function readInitialOrders(): SubmittedOrder[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -20,7 +40,7 @@ function readInitialOrders(): SubmittedOrder[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return (parsed as SubmittedOrder[]).map((order) => ({
+    return parsed.filter(isValidOrderEntry).map((order) => ({
       ...order,
       status: order.status ?? 'recibido',
       adminDecision: order.adminDecision ?? 'pendiente',
@@ -143,12 +163,32 @@ export function useOrderHistory() {
     }
   }, [orders]);
 
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchOrders();
+      if (active && res.ok && Array.isArray(res.data)) {
+        setOrders(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const addOrder = useCallback((order: SubmittedOrder) => {
     setOrders((prev) => addSubmittedOrder(prev, order));
+    if (isPostgresApiActive()) {
+      void apiCreateOrder(order);
+    }
   }, []);
 
   const updateStatus = useCallback((code: string, status: KitchenStatus) => {
     setOrders((prev) => setOrderStatus(prev, code, status));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, { status });
+    }
   }, []);
 
   const advanceStatus = useCallback((code: string) => {
@@ -157,18 +197,41 @@ export function useOrderHistory() {
 
   const confirmOrder = useCallback((code: string, adminNote?: string) => {
     setOrders((prev) => confirmOrderEntry(prev, code, adminNote));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, {
+        adminDecision: 'confirmado',
+        status: 'en_brasas',
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      });
+    }
   }, []);
 
   const rejectOrder = useCallback((code: string, adminNote?: string) => {
     setOrders((prev) => rejectOrderEntry(prev, code, adminNote));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, {
+        adminDecision: 'rechazado',
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      });
+    }
   }, []);
 
   const updateOrder = useCallback((code: string, patch: OrderUpdatePatch) => {
     setOrders((prev) => updateOrderEntry(prev, code, patch));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, patch as Record<string, unknown>);
+    }
   }, []);
 
   const deleteOrder = useCallback((code: string) => {
     setOrders((prev) => deleteOrderEntry(prev, code));
+    if (isPostgresApiActive()) {
+      void apiDeleteOrder(code);
+    }
+  }, []);
+
+  const clearOrders = useCallback(() => {
+    setOrders([]);
   }, []);
 
   return {
@@ -180,5 +243,6 @@ export function useOrderHistory() {
     rejectOrder,
     updateOrder,
     deleteOrder,
+    clearOrders,
   };
 }

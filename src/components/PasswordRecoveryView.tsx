@@ -23,12 +23,14 @@ import {
 
 interface PasswordRecoveryViewProps {
   readonly initialEmail?: string;
-  readonly onRequestReset: (email: string) => PasswordResetRequestResult;
+  readonly onRequestReset: (
+    email: string,
+  ) => PasswordResetRequestResult | Promise<PasswordResetRequestResult>;
   readonly onConfirmReset: (
     email: string,
     code: string,
     newPassword: string,
-  ) => AuthActionResult;
+  ) => AuthActionResult | Promise<AuthActionResult>;
   readonly onBackToLogin: () => void;
   readonly onResetSuccess: (email: string) => void;
 }
@@ -69,7 +71,7 @@ export function PasswordRecoveryView({
             ? 3
             : 4;
 
-  const handleRequestCode = (event: React.FormEvent) => {
+  const handleRequestCode = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
 
@@ -79,18 +81,18 @@ export function PasswordRecoveryView({
       return;
     }
 
-    const result = onRequestReset(email);
+    const result = await onRequestReset(email);
     if (!result.ok) {
       setError(result.error);
       return;
     }
 
     setEmail(result.email);
-    setGeneratedCode(result.code);
+    setGeneratedCode(result.code || null);
     setStep('reset');
   };
 
-  const handleConfirmReset = (event: React.FormEvent) => {
+  const handleConfirmReset = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
 
@@ -109,7 +111,7 @@ export function PasswordRecoveryView({
       return;
     }
 
-    const result = onConfirmReset(email, codeInput, newPassword);
+    const result = await onConfirmReset(email, codeInput, newPassword);
     if (!result.ok) {
       setError(result.error ?? 'No fue posible actualizar la contraseña.');
       return;

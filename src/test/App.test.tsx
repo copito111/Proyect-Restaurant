@@ -28,7 +28,7 @@ describe('Brasa & Olivo interactive flows', () => {
 
     fireEvent.click(screen.getByTestId('cart-button'));
     expect(
-      screen.getByRole('complementary', { name: 'Panel del carrito' }),
+      screen.getByRole('dialog', { name: 'Panel del carrito' }),
     ).toBeInTheDocument();
   });
 

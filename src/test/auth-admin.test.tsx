@@ -417,7 +417,9 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
       target: { value: DEMO_ACCOUNTS.cliente.email },
     });
     fireEvent.click(screen.getByTestId('recovery-request-button'));
-    expect(screen.getByTestId('recovery-demo-code')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('recovery-demo-code')).toBeInTheDocument();
+    });
 
     // Autofill generated 6-digit code & set a brand-new strong password
     const newSecret = ['NuevaClave', '2026!'].join('');
@@ -431,7 +433,9 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     fireEvent.click(screen.getByTestId('recovery-confirm-button'));
 
     // Back in Login with green notice -> sign in with the NEW password
-    expect(screen.getByTestId('auth-success-notice')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-success-notice')).toBeInTheDocument();
+    });
     fireEvent.change(screen.getByLabelText('Contraseña'), {
       target: { value: newSecret },
     });
@@ -468,5 +472,58 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     fireEvent.click(screen.getByTestId('chatbot-send-button'));
     fireEvent.click(screen.getByTestId('chatbot-action-open-recovery'));
     expect(screen.getByTestId('password-recovery-view')).toBeInTheDocument();
+  });
+
+  it('resets ConciergeChatbot session context immediately when switching from Admin to Cliente', async () => {
+    render(<App />);
+
+    // 1. Login as Admin and open chatbot
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('demo-login-admin'));
+    fireEvent.click(screen.getByTestId('chatbot-toggle-button'));
+
+    expect(screen.getByTestId('chatbot-role-badge')).toHaveTextContent('Admin');
+    expect(screen.getByTestId('chatbot-action-open-admin')).toBeInTheDocument();
+
+    // 2. Switch account from Admin to Cliente via Side Menu -> Cambiar cuenta -> Demo Cliente
+    fireEvent.click(screen.getByTestId('side-menu-button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar cuenta' }));
+    fireEvent.click(screen.getByTestId('demo-login-client'));
+
+    // 3. Chatbot MUST update immediately to Cliente and drop Admin actions
+    await waitFor(() => {
+      expect(screen.getByTestId('chatbot-role-badge')).toHaveTextContent('Cliente');
+    });
+    expect(screen.queryByTestId('chatbot-action-open-admin')).not.toBeInTheDocument();
+  });
+
+  it('persists table reservations and lets Admin confirm and delete them', () => {
+    render(<App />);
+
+    // 1. Visitor books a table
+    const reserveButtons = screen.getAllByRole('button', {
+      name: /Reservar mesa/i,
+    });
+    fireEvent.click(reserveButtons[0]);
+    fireEvent.change(screen.getByLabelText('Nombre completo'), {
+      target: { value: 'Mateo Reserva' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listo, volver a la carta' }));
+
+    // 2. Admin signs in, opens Reservas tab, confirms and deletes reservation
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('demo-login-admin'));
+    fireEvent.click(screen.getByTestId('navbar-admin-button'));
+    expect(screen.getByTestId('admin-db-status')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('admin-tab-reservations'));
+    expect(screen.getAllByText('Mateo Reserva').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar mesa/i }));
+    expect(screen.getByText('Confirmada')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Eliminar reserva RES-/i }));
+    expect(screen.getByText('Aún no hay reservas registradas')).toBeInTheDocument();
   });
 });

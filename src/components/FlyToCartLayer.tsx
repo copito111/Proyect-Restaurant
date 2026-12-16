@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { FlyingDish } from '../types/restaurant';
 
 interface FlyToCartLayerProps {
@@ -14,6 +14,12 @@ export function FlyToCartLayer({
   flyingDishes,
   onFlightComplete,
 }: FlyToCartLayerProps) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (prefersReducedMotion) {
+    return null;
+  }
+
   return (
     <div
       aria-hidden="true"
@@ -41,29 +47,29 @@ export function FlyToCartLayer({
                 scale: 1,
                 rotate: -6,
                 opacity: 1,
-                borderRadius: '18px',
               }}
               animate={{
                 x: [originX, midX, targetX],
                 y: [originY, apexY, targetY],
-                scale: [1, 1.12, 0.26],
-                rotate: [-6, 10, 22],
+                scale: [1, 1.08, 0.35],
+                rotate: [-6, 8, 18],
                 opacity: [1, 1, 0.85],
-                borderRadius: ['18px', '999px', '999px'],
               }}
-              exit={{ opacity: 0, scale: 0.1 }}
+              exit={{ opacity: 0, scale: 0.85 }}
               transition={{
-                duration: 0.72,
+                duration: 0.65,
                 times: [0, 0.42, 1],
                 ease: [0.22, 0.85, 0.36, 1],
               }}
               onAnimationComplete={() => onFlightComplete(flight.id)}
               style={{ width: thumbSize, height: thumbSize }}
-              className="fixed left-0 top-0 overflow-hidden shadow-2xl shadow-[#C97A16]/40 ring-3 ring-[#C97A16]"
+              className="fixed left-0 top-0 overflow-hidden rounded-full shadow-2xl shadow-[#C97A16]/40 ring-3 ring-[#C97A16]"
             >
               <img
                 src={flight.image}
                 alt={flight.name}
+                width={120}
+                height={120}
                 className="h-full w-full object-cover"
               />
             </motion.div>

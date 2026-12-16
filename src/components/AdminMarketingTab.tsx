@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Eye,
@@ -96,23 +96,34 @@ export function AdminMarketingTab({
 }: AdminMarketingTabProps) {
   const [brandDraft, setBrandDraft] = useState<BrandSettings>(brand);
   const [brandSaved, setBrandSaved] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
 
   const [bannerFormOpen, setBannerFormOpen] = useState(false);
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerForm, setBannerForm] = useState<PromoBannerInput>(EMPTY_BANNER);
 
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
+  const flashBrandSaved = () => {
+    setBrandSaved(true);
+    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = window.setTimeout(() => setBrandSaved(false), 2400);
+  };
+
   const handleSaveBrand = (event: React.FormEvent) => {
     event.preventDefault();
     onUpdateBrand(brandDraft);
-    setBrandSaved(true);
-    window.setTimeout(() => setBrandSaved(false), 2400);
+    flashBrandSaved();
   };
 
   const handleResetBrandIdentity = () => {
     onResetBrand();
     setBrandDraft(DEFAULT_BRAND_SETTINGS);
-    setBrandSaved(true);
-    window.setTimeout(() => setBrandSaved(false), 2400);
+    flashBrandSaved();
   };
 
   const handleOpenCreateBanner = () => {

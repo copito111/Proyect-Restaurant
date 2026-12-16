@@ -104,14 +104,18 @@ export interface SubmittedOrder {
   readonly adminNote?: string;
 }
 
+export type ReservationStatus = 'pendiente' | 'confirmada' | 'cancelada';
+
 export interface ReservationData {
   readonly code: string;
   readonly guestName: string;
+  readonly guestEmail?: string;
   readonly date: string;
   readonly time: string;
   readonly guests: number;
   readonly zone: 'Barra de fuego' | 'Salón principal' | 'Terraza olivo';
   readonly occasion: string;
+  readonly status?: ReservationStatus;
 }
 
 export interface BrandSettings {
