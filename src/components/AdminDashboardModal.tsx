@@ -4,7 +4,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Flame,
+  Megaphone,
   ShieldCheck,
   TrendingUp,
   Users,
@@ -13,21 +13,29 @@ import {
 } from 'lucide-react';
 import type {
   AccountRole,
+  BrandSettings,
   Dish,
   DishInput,
+  PromoBanner,
+  PromoBannerInput,
   PublicUser,
   SubmittedOrder,
 } from '../types/restaurant';
 import type { OrderUpdatePatch } from '../hooks/useOrderHistory';
 import type { AuthActionResult, UserUpdatePatch } from '../hooks/useAuth';
+import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCop } from '../utils/menu';
+import { BrandLogo } from './BrandLogo';
 import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminDishesTab } from './AdminDishesTab';
 import { AdminUsersTab } from './AdminUsersTab';
+import { AdminMarketingTab } from './AdminMarketingTab';
 
 interface AdminDashboardModalProps {
   readonly open: boolean;
+  readonly brand?: BrandSettings;
+  readonly banners: readonly PromoBanner[];
   readonly orders: readonly SubmittedOrder[];
   readonly dishes: readonly Dish[];
   readonly users: readonly PublicUser[];
@@ -50,9 +58,19 @@ interface AdminDashboardModalProps {
   }) => AuthActionResult;
   readonly onUpdateUser: (userId: string, patch: UserUpdatePatch) => AuthActionResult;
   readonly onDeleteUser: (userId: string) => AuthActionResult;
+  readonly onUpdateBrand: (patch: Partial<BrandSettings>) => void;
+  readonly onResetBrand: () => void;
+  readonly onCreateBanner: (input: PromoBannerInput) => void;
+  readonly onUpdateBanner: (
+    bannerId: string,
+    patch: Partial<PromoBannerInput>,
+  ) => void;
+  readonly onToggleBannerActive: (bannerId: string) => void;
+  readonly onDeleteBanner: (bannerId: string) => void;
+  readonly onResetBanners: () => void;
 }
 
-type AdminTab = 'orders' | 'dishes' | 'users';
+type AdminTab = 'orders' | 'dishes' | 'users' | 'marketing';
 
 const SECTION_META: Record<
   AdminTab,
@@ -76,10 +94,18 @@ const SECTION_META: Record<
     subtitle:
       'Administra cuentas de clientes y administradores, actualiza avatares y mantén la seguridad activa.',
   },
+  marketing: {
+    eyebrow: 'Marca y campañas',
+    title: 'Logotipo y banners de marketing',
+    subtitle:
+      'Edita el logo oficial del restaurante y publica anuncios promocionales en cada sección.',
+  },
 };
 
 export function AdminDashboardModal({
   open,
+  brand = DEFAULT_BRAND_SETTINGS,
+  banners,
   orders,
   dishes,
   users,
@@ -96,6 +122,13 @@ export function AdminDashboardModal({
   onCreateUser,
   onUpdateUser,
   onDeleteUser,
+  onUpdateBrand,
+  onResetBrand,
+  onCreateBanner,
+  onUpdateBanner,
+  onToggleBannerActive,
+  onDeleteBanner,
+  onResetBanners,
 }: AdminDashboardModalProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
 
@@ -141,6 +174,13 @@ export function AdminDashboardModal({
       count: users.length,
       icon: Users,
     },
+    {
+      id: 'marketing',
+      label: 'Marca y Banners',
+      caption: 'Logo y anuncios',
+      count: banners.filter((b) => b.active).length,
+      icon: Megaphone,
+    },
   ];
 
   const activeMeta = SECTION_META[activeTab];
@@ -181,12 +221,10 @@ export function AdminDashboardModal({
               <div className="relative z-10">
                 {/* Brand Lockup */}
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/20 text-[#F2BA68] ring-1 ring-[#C97A16]/50">
-                    <Flame className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <p className="font-display text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
-                      Brasa &amp; Olivo
+                  <BrandLogo brand={brand} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
+                      {brand.name}
                     </p>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E5A243]">
                       Consola Admin
@@ -329,7 +367,7 @@ export function AdminDashboardModal({
                 </div>
 
                 {/* Mobile Tab Switcher */}
-                <div className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#EFE9DC] p-1 lg:hidden">
+                <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-2xl bg-[#EFE9DC] p-1 sm:grid-cols-4 lg:hidden">
                   {navItems.map((item) => {
                     const active = activeTab === item.id;
                     return (
@@ -432,6 +470,20 @@ export function AdminDashboardModal({
                     onCreateUser={onCreateUser}
                     onUpdateUser={onUpdateUser}
                     onDeleteUser={onDeleteUser}
+                  />
+                )}
+
+                {activeTab === 'marketing' && (
+                  <AdminMarketingTab
+                    brand={brand}
+                    banners={banners}
+                    onUpdateBrand={onUpdateBrand}
+                    onResetBrand={onResetBrand}
+                    onCreateBanner={onCreateBanner}
+                    onUpdateBanner={onUpdateBanner}
+                    onToggleBannerActive={onToggleBannerActive}
+                    onDeleteBanner={onDeleteBanner}
+                    onResetBanners={onResetBanners}
                   />
                 )}
               </div>

@@ -5,7 +5,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Flame,
   Github,
   Instagram,
   Mail,
@@ -17,10 +16,13 @@ import {
   Truck,
   UtensilsCrossed,
 } from 'lucide-react';
-import type { UserRole } from '../types/restaurant';
+import type { BrandSettings, UserRole } from '../types/restaurant';
+import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
 import { validateEmailField } from '../utils/authValidation';
+import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
+  readonly brand?: BrandSettings;
   readonly role: UserRole;
   readonly onOpenReservation: () => void;
   readonly onOpenCart: () => void;
@@ -41,6 +43,7 @@ const SCHEDULE: readonly {
 ];
 
 export function Footer({
+  brand = DEFAULT_BRAND_SETTINGS,
   role,
   onOpenReservation,
   onOpenCart,
@@ -125,15 +128,13 @@ export function Footer({
           {/* Column 1: Brand & Essence */}
           <div className="lg:col-span-4">
             <a href="#inicio" className="inline-flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#C97A16]/18 text-[#E5A243] ring-1 ring-[#C97A16]/45">
-                <Flame className="h-5 w-5" />
-              </span>
+              <BrandLogo brand={brand} size="lg" />
               <div>
                 <span className="font-display block text-xl font-semibold leading-tight text-[#FAF8F3]">
-                  Brasa &amp; Olivo
+                  {brand.name}
                 </span>
                 <span className="block text-[11px] uppercase tracking-[0.15em] text-[#98A49B]">
-                  Cocina de fuego y autor
+                  {brand.tagline}
                 </span>
               </div>
             </a>

@@ -14,11 +14,14 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import type { PublicUser, UserRole } from '../types/restaurant';
+import type { BrandSettings, PublicUser, UserRole } from '../types/restaurant';
+import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { BrandLogo } from './BrandLogo';
 
 interface SideMenuDrawerProps {
   readonly open: boolean;
+  readonly brand?: BrandSettings;
   readonly user: PublicUser | null;
   readonly role: UserRole;
   readonly dishCount: number;
@@ -57,6 +60,7 @@ const ROLE_META: Record<
 
 export function SideMenuDrawer({
   open,
+  brand = DEFAULT_BRAND_SETTINGS,
   user,
   role,
   dishCount,
@@ -108,12 +112,10 @@ export function SideMenuDrawer({
             <div className="bg-[#141A16] px-6 py-5 text-[#FAF8F3]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/20 text-[#E5A243] ring-1 ring-[#C97A16]/45">
-                    <Flame className="h-5 w-5" />
-                  </span>
+                  <BrandLogo brand={brand} size="md" />
                   <div>
                     <h2 className="font-display text-lg font-semibold leading-tight">
-                      Brasa &amp; Olivo
+                      {brand.name}
                     </h2>
                     <p className="text-xs text-[#A8B2AA]">Menú de acceso y gestión</p>
                   </div>

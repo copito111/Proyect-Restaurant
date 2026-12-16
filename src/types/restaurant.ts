@@ -113,3 +113,33 @@ export interface ReservationData {
   readonly zone: 'Barra de fuego' | 'Salón principal' | 'Terraza olivo';
   readonly occasion: string;
 }
+
+export interface BrandSettings {
+  readonly name: string;
+  readonly tagline: string;
+  readonly logoUrl: string;
+  readonly logoShape: 'circle' | 'rounded';
+}
+
+export type BannerPlacement = 'hero-below' | 'menu-mid' | 'pre-footer';
+
+export type BannerActionType = 'scroll-menu' | 'open-reservation' | 'open-cart';
+
+export type BannerTheme = 'ember' | 'olive' | 'basil';
+
+export interface PromoBanner {
+  readonly id: string;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly description: string;
+  readonly promoCode?: string;
+  readonly ctaLabel: string;
+  readonly actionType: BannerActionType;
+  readonly targetCategory?: DishCategory;
+  readonly placement: BannerPlacement;
+  readonly theme: BannerTheme;
+  readonly image: string;
+  readonly active: boolean;
+}
+
+export type PromoBannerInput = Omit<PromoBanner, 'id'>;

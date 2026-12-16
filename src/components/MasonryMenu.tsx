@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { ArrowUpDown, Heart, Search, SlidersHorizontal, X } from 'lucide-react';
 import type {
@@ -15,6 +15,8 @@ import { DishCard } from './DishCard';
 interface MasonryMenuProps {
   readonly dishes: readonly Dish[];
   readonly cartQuantities?: Readonly<Record<string, number>>;
+  readonly requestedCategory?: { readonly category: DishCategory; readonly tick: number } | null;
+  readonly midBanner?: ReactNode;
   readonly onInspectDish: (dish: Dish) => void;
   readonly onAddToCart: (dish: Dish, sourceImageEl: HTMLImageElement | null) => void;
 }
@@ -37,6 +39,8 @@ const SORT_OPTIONS: readonly { value: MenuSortOption; label: string }[] = [
 export function MasonryMenu({
   dishes,
   cartQuantities = {},
+  requestedCategory = null,
+  midBanner,
   onInspectDish,
   onAddToCart,
 }: MasonryMenuProps) {
@@ -46,6 +50,14 @@ export function MasonryMenu({
   const [sortBy, setSortBy] = useState<MenuSortOption>('recommended');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const { favoriteIds, isFavorite, toggleFavorite } = useFavorites();
+
+  useEffect(() => {
+    if (requestedCategory) {
+      setCategory(requestedCategory.category);
+      setTag('Todos');
+      setOnlyFavorites(false);
+    }
+  }, [requestedCategory]);
 
   const categoryCounts = useMemo(() => getCategoryCounts(dishes), [dishes]);
 
@@ -235,25 +247,52 @@ export function MasonryMenu({
           </div>
         ) : (
           <LayoutGroup>
-            <motion.div
-              layout
-              data-testid="masonry-grid"
-              className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
-            >
-              <AnimatePresence mode="popLayout">
-                {filtered.map((dish) => (
-                  <DishCard
-                    key={dish.id}
-                    dish={dish}
-                    quantityInCart={cartQuantities[dish.id] ?? 0}
-                    isFavorite={isFavorite(dish.id)}
-                    onToggleFavorite={toggleFavorite}
-                    onInspect={onInspectDish}
-                    onAddToCart={onAddToCart}
-                  />
-                ))}
-              </AnimatePresence>
-            </motion.div>
+            <div data-testid="masonry-grid">
+              <motion.div
+                layout
+                className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                <AnimatePresence mode="popLayout">
+                  {(midBanner && filtered.length > 6
+                    ? filtered.slice(0, 6)
+                    : filtered
+                  ).map((dish) => (
+                    <DishCard
+                      key={dish.id}
+                      dish={dish}
+                      quantityInCart={cartQuantities[dish.id] ?? 0}
+                      isFavorite={isFavorite(dish.id)}
+                      onToggleFavorite={toggleFavorite}
+                      onInspect={onInspectDish}
+                      onAddToCart={onAddToCart}
+                    />
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+
+              {midBanner}
+
+              {midBanner && filtered.length > 6 && (
+                <motion.div
+                  layout
+                  className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  <AnimatePresence mode="popLayout">
+                    {filtered.slice(6).map((dish) => (
+                      <DishCard
+                        key={dish.id}
+                        dish={dish}
+                        quantityInCart={cartQuantities[dish.id] ?? 0}
+                        isFavorite={isFavorite(dish.id)}
+                        onToggleFavorite={toggleFavorite}
+                        onInspect={onInspectDish}
+                        onAddToCart={onAddToCart}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </div>
           </LayoutGroup>
         )}
       </div>

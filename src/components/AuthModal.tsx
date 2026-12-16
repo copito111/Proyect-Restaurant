@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Flame,
   KeyRound,
   Lock,
   Mail,
@@ -17,9 +16,11 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { AccountRole } from '../types/restaurant';
+import type { AccountRole, BrandSettings } from '../types/restaurant';
+import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
 import { DEMO_ACCOUNTS, type AuthActionResult } from '../hooks/useAuth';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { BrandLogo } from './BrandLogo';
 import {
   evaluatePasswordStrength,
   validateEmailField,
@@ -30,6 +31,7 @@ import {
 
 interface AuthModalProps {
   readonly open: boolean;
+  readonly brand?: BrandSettings;
   readonly initialMode: 'login' | 'register';
   readonly onClose: () => void;
   readonly onLogin: (
@@ -59,6 +61,7 @@ const STRENGTH_BAR_COLORS: Record<'vacia' | 'debil' | 'media' | 'fuerte', string
 
 export function AuthModal({
   open,
+  brand = DEFAULT_BRAND_SETTINGS,
   initialMode,
   onClose,
   onLogin,
@@ -291,15 +294,13 @@ export function AuthModal({
 
               {/* Top Brand Pill */}
               <div className="relative z-10 flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/25 text-[#F2BA68] ring-1 ring-[#C97A16]/50 backdrop-blur-sm">
-                  <Flame className="h-5 w-5" />
-                </span>
+                <BrandLogo brand={brand} size="md" />
                 <div>
                   <p className="font-display text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
-                    Brasa &amp; Olivo
+                    {brand.name}
                   </p>
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#C9D1CB]">
-                    Cocina de fuego y autor
+                    {brand.tagline}
                   </p>
                 </div>
               </div>
@@ -357,11 +358,9 @@ export function AuthModal({
               {/* Top Mobile Brand + Close Button */}
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 lg:hidden">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#141A16] text-[#E5A243]">
-                    <Flame className="h-4 w-4" />
-                  </span>
+                  <BrandLogo brand={brand} size="sm" />
                   <span className="font-display text-base font-semibold text-[#141A16]">
-                    Brasa &amp; Olivo
+                    {brand.name}
                   </span>
                 </div>
 

@@ -356,4 +356,51 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     fireEvent.click(deleteOrderBtn);
     expect(screen.getByText('No hay pedidos en esta vista')).toBeInTheDocument();
   });
+
+  it('renders marketing banners across sections and lets Admin update brand logo and manage promo banners', async () => {
+    render(<App />);
+
+    // Default brand logo + 3 section promo banner strips render
+    expect(screen.getAllByTestId('brand-logo').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('promo-strip-hero-below')).toBeInTheDocument();
+    expect(screen.getByTestId('promo-strip-menu-mid')).toBeInTheDocument();
+    expect(screen.getByTestId('promo-strip-pre-footer')).toBeInTheDocument();
+
+    // Sign in as Demo Admin and open Marca y Banners tab
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('demo-login-admin'));
+    fireEvent.click(screen.getByTestId('navbar-admin-button'));
+    fireEvent.click(screen.getByTestId('admin-tab-marketing'));
+
+    // Update brand name + upload custom logo file
+    const logoFile = new File(['fake-logo-png'], 'mi-logo.png', {
+      type: 'image/png',
+    });
+    fireEvent.change(screen.getByTestId('brand-logo-upload-file-input'), {
+      target: { files: [logoFile] },
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('brand-logo-upload-status')).toHaveTextContent(
+        /Cargada correctamente/i,
+      );
+    });
+    fireEvent.change(screen.getByLabelText('Nombre del restaurante'), {
+      target: { value: 'Brasa & Olivo Reserve' },
+    });
+    fireEvent.click(screen.getByTestId('admin-save-brand-button'));
+    expect(screen.getByTestId('brand-saved-notice')).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Brasa & Olivo Reserve').length,
+    ).toBeGreaterThanOrEqual(2);
+
+    // Create a new marketing promo banner and verify it renders live
+    fireEvent.click(screen.getByTestId('admin-create-banner-button'));
+    fireEvent.change(screen.getByLabelText('Titular del anuncio'), {
+      target: { value: 'Festival del Pulpo a la Parrilla' },
+    });
+    fireEvent.click(screen.getByTestId('admin-save-banner-button'));
+    expect(
+      screen.getAllByText('Festival del Pulpo a la Parrilla').length,
+    ).toBeGreaterThanOrEqual(2);
+  });
 });
