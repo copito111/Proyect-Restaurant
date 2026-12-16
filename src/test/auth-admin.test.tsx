@@ -496,4 +496,34 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
     });
     expect(screen.queryByTestId('chatbot-action-open-admin')).not.toBeInTheDocument();
   });
+
+  it('persists table reservations and lets Admin confirm and delete them', () => {
+    render(<App />);
+
+    // 1. Visitor books a table
+    const reserveButtons = screen.getAllByRole('button', {
+      name: /Reservar mesa/i,
+    });
+    fireEvent.click(reserveButtons[0]);
+    fireEvent.change(screen.getByLabelText('Nombre completo'), {
+      target: { value: 'Mateo Reserva' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listo, volver a la carta' }));
+
+    // 2. Admin signs in, opens Reservas tab, confirms and deletes reservation
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('demo-login-admin'));
+    fireEvent.click(screen.getByTestId('navbar-admin-button'));
+    expect(screen.getByTestId('admin-db-status')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('admin-tab-reservations'));
+    expect(screen.getAllByText('Mateo Reserva').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar mesa/i }));
+    expect(screen.getByText('Confirmada')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Eliminar reserva RES-/i }));
+    expect(screen.getByText('Aún no hay reservas registradas')).toBeInTheDocument();
+  });
 });

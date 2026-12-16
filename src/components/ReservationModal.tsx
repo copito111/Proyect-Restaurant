@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -14,7 +14,10 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ReservationModalProps {
   readonly open: boolean;
+  readonly defaultGuestName?: string;
+  readonly guestEmail?: string;
   readonly onClose: () => void;
+  readonly onReservationCreated?: (reservation: ReservationData) => void;
 }
 
 const RESERVATIONS_STORAGE_KEY = 'brasa-olivo.reservations.v1';
@@ -101,10 +104,16 @@ function persistReservation(reservation: ReservationData): void {
   }
 }
 
-export function ReservationModal({ open, onClose }: ReservationModalProps) {
+export function ReservationModal({
+  open,
+  defaultGuestName = '',
+  guestEmail,
+  onClose,
+  onReservationCreated,
+}: ReservationModalProps) {
   const todayIso = getBogotaTodayIso();
   const initialSchedule = useMemo(() => getInitialSchedule(), []);
-  const [guestName, setGuestName] = useState('');
+  const [guestName, setGuestName] = useState(defaultGuestName);
   const [phone, setPhone] = useState('');
   const [date, setDate] = useState(initialSchedule.date);
   const [time, setTime] = useState<string>(initialSchedule.time);
@@ -138,6 +147,12 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
   }, [onClose]);
 
   useEscapeKey(open, handleClose, dialogRef);
+
+  useEffect(() => {
+    if (open && defaultGuestName && !guestName.trim()) {
+      setGuestName(defaultGuestName);
+    }
+  }, [open, defaultGuestName, guestName]);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -179,13 +194,19 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
     const reservation: ReservationData = {
       code: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
       guestName: trimmedName,
+      ...(guestEmail ? { guestEmail } : {}),
       date,
       time,
       guests,
       zone,
       occasion: occasion.trim(),
+      status: 'pendiente',
     };
-    persistReservation(reservation);
+    if (onReservationCreated) {
+      onReservationCreated(reservation);
+    } else {
+      persistReservation(reservation);
+    }
     setConfirmed(reservation);
   };
 

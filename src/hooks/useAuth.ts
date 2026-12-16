@@ -14,10 +14,12 @@ import {
   apiConfirmPasswordReset,
   apiCreateUser,
   apiDeleteUser,
+  apiFetchUsers,
   apiLogin,
   apiRegister,
   apiRequestPasswordReset,
   apiUpdateUser,
+  checkPostgresApiReady,
   isPostgresApiActive,
 } from '../services/apiClient';
 
@@ -319,6 +321,27 @@ export function useAuth() {
       // Ignore storage quota errors in restricted modes.
     }
   }, [accounts]);
+
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchUsers();
+      if (!active || !res.ok || !Array.isArray(res.data) || res.data.length === 0) {
+        return;
+      }
+      setAccounts((prev) => {
+        const byId = new Map(prev.map((u) => [u.id, u]));
+        return res.data!.map((remote) => ({
+          ...remote,
+          password: byId.get(remote.id)?.password ?? '',
+        }));
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {

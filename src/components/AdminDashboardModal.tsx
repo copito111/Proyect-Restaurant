@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Database,
   Megaphone,
   ShieldCheck,
   TrendingUp,
@@ -19,11 +21,14 @@ import type {
   PromoBanner,
   PromoBannerInput,
   PublicUser,
+  ReservationData,
+  ReservationStatus,
   SubmittedOrder,
 } from '../types/restaurant';
 import type { OrderUpdatePatch } from '../hooks/useOrderHistory';
 import type { AuthActionResult, UserUpdatePatch } from '../hooks/useAuth';
 import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
+import { checkPostgresApiReady } from '../services/apiClient';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCop } from '../utils/menu';
 import { BrandLogo } from './BrandLogo';
@@ -31,12 +36,14 @@ import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminDishesTab } from './AdminDishesTab';
 import { AdminUsersTab } from './AdminUsersTab';
 import { AdminMarketingTab } from './AdminMarketingTab';
+import { AdminReservationsTab } from './AdminReservationsTab';
 
 interface AdminDashboardModalProps {
   readonly open: boolean;
   readonly brand?: BrandSettings;
   readonly banners: readonly PromoBanner[];
   readonly orders: readonly SubmittedOrder[];
+  readonly reservations: readonly ReservationData[];
   readonly dishes: readonly Dish[];
   readonly users: readonly PublicUser[];
   readonly onClose: () => void;
@@ -45,6 +52,11 @@ interface AdminDashboardModalProps {
   readonly onRejectOrder: (code: string, adminNote?: string) => void;
   readonly onUpdateOrder: (code: string, patch: OrderUpdatePatch) => void;
   readonly onDeleteOrder: (code: string) => void;
+  readonly onUpdateReservationStatus: (
+    code: string,
+    status: ReservationStatus,
+  ) => void;
+  readonly onDeleteReservation: (code: string) => void;
   readonly onCreateDish: (input: DishInput) => void;
   readonly onUpdateDish: (dishId: string, input: DishInput) => void;
   readonly onDeleteDish: (dishId: string) => void;
@@ -70,7 +82,7 @@ interface AdminDashboardModalProps {
   readonly onResetBanners: () => void;
 }
 
-type AdminTab = 'orders' | 'dishes' | 'users' | 'marketing';
+type AdminTab = 'orders' | 'reservations' | 'dishes' | 'users' | 'marketing';
 
 const SECTION_META: Record<
   AdminTab,
@@ -81,6 +93,12 @@ const SECTION_META: Record<
     title: 'Pedidos y confirmaciones',
     subtitle:
       'Acepta comandas entrantes, actualiza el avance en cocina o registra pedidos directos de barra.',
+  },
+  reservations: {
+    eyebrow: 'Salón y terraza',
+    title: 'Reservas de mesa',
+    subtitle:
+      'Confirma, cancela o elimina reservas registradas en Terraza Olivo, Barra de Fuego y Salón Principal.',
   },
   dishes: {
     eyebrow: 'Catálogo de autor',
@@ -107,6 +125,7 @@ export function AdminDashboardModal({
   brand = DEFAULT_BRAND_SETTINGS,
   banners,
   orders,
+  reservations,
   dishes,
   users,
   onClose,
@@ -115,6 +134,8 @@ export function AdminDashboardModal({
   onRejectOrder,
   onUpdateOrder,
   onDeleteOrder,
+  onUpdateReservationStatus,
+  onDeleteReservation,
   onCreateDish,
   onUpdateDish,
   onDeleteDish,
@@ -131,9 +152,21 @@ export function AdminDashboardModal({
   onResetBanners,
 }: AdminDashboardModalProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
+  const [pgConnected, setPgConnected] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEscapeKey(open, onClose, dialogRef);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void checkPostgresApiReady().then((ready) => {
+      if (active) setPgConnected(ready);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const pendingCount = orders.filter(
     (o) => (o.adminDecision ?? 'pendiente') === 'pendiente',
@@ -160,6 +193,14 @@ export function AdminDashboardModal({
       count: orders.length,
       alertCount: pendingCount,
       icon: ClipboardList,
+    },
+    {
+      id: 'reservations',
+      label: 'Reservas',
+      caption: 'Mesas y zonas',
+      count: reservations.length,
+      alertCount: reservations.filter((r) => (r.status ?? 'pendiente') === 'pendiente').length,
+      icon: Calendar,
     },
     {
       id: 'dishes',
@@ -330,6 +371,21 @@ export function AdminDashboardModal({
                       </dd>
                     </div>
                   </dl>
+                  <div
+                    data-testid="admin-db-status"
+                    className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5 text-[10px] font-semibold"
+                  >
+                    <Database
+                      className={`h-3 w-3 shrink-0 ${
+                        pgConnected ? 'text-[#4ADE80]' : 'text-[#E5A243]'
+                      }`}
+                    />
+                    <span className={pgConnected ? 'text-[#A5E0C2]' : 'text-[#D6DDD8]'}>
+                      {pgConnected
+                        ? 'PostgreSQL conectado'
+                        : 'Modo local · API lista'}
+                    </span>
+                  </div>
                 </div>
 
                 <button
@@ -454,6 +510,14 @@ export function AdminDashboardModal({
                     onRejectOrder={onRejectOrder}
                     onUpdateOrder={onUpdateOrder}
                     onDeleteOrder={onDeleteOrder}
+                  />
+                )}
+
+                {activeTab === 'reservations' && (
+                  <AdminReservationsTab
+                    reservations={reservations}
+                    onUpdateStatus={onUpdateReservationStatus}
+                    onDeleteReservation={onDeleteReservation}
                   />
                 )}
 

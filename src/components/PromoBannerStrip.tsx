@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -71,6 +71,13 @@ export function PromoBannerStrip({
   compact = false,
 }: PromoBannerStripProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const visible = banners.filter((b) => b.active && b.placement === placement);
   if (visible.length === 0) return null;
@@ -81,7 +88,8 @@ export function PromoBannerStrip({
       void navigator.clipboard.writeText(banner.promoCode).catch(() => {});
     }
     setCopiedId(banner.id);
-    window.setTimeout(() => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
       setCopiedId((prev) => (prev === banner.id ? null : prev));
     }, 2200);
   };

@@ -252,7 +252,7 @@ export function Hero({ onOpenReservation }: HeroProps) {
 
               <div className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#1D2520] shadow-2xl shadow-black/60">
                 <div className="relative aspect-[4/3] w-full overflow-hidden">
-                  <AnimatePresence mode="wait">
+                  <AnimatePresence initial={false} mode="sync">
                     <motion.img
                       key={current.id}
                       src={current.image}
@@ -261,11 +261,11 @@ export function Hero({ onOpenReservation }: HeroProps) {
                       height={600}
                       fetchPriority="high"
                       decoding="async"
-                      initial={{ opacity: 0, scale: 1.06, y: 12 }}
-                      animate={{ opacity: 1, scale: 1.01, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.98, y: -12 }}
-                      transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-                      className="hero-ken-burns h-full w-full object-cover"
+                      initial={{ opacity: 0, scale: 1.06 }}
+                      animate={{ opacity: 1, scale: 1.01 }}
+                      exit={{ opacity: 0, scale: 0.99 }}
+                      transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+                      className="hero-ken-burns absolute inset-0 h-full w-full object-cover"
                     />
                   </AnimatePresence>
 

@@ -7,6 +7,7 @@ function createMockPgDriver() {
   const resetTokens = [];
   const dishes = [];
   const orders = [];
+  const reservations = [];
   let brand = null;
 
   const query = async (sql, params = []) => {
@@ -135,6 +136,37 @@ function createMockPgDriver() {
     }
 
     if (q.startsWith('SELECT * FROM orders')) return { rows: orders };
+
+    if (q.startsWith('INSERT INTO reservations')) {
+      const row = {
+        code: params[0],
+        guest_name: params[1],
+        guest_email: params[2],
+        reservation_date: params[3],
+        reservation_time: params[4],
+        guests: params[5],
+        zone: params[6],
+        occasion: params[7],
+        status: params[8],
+      };
+      reservations.push(row);
+      return { rows: [row] };
+    }
+
+    if (q.startsWith('SELECT * FROM reservations')) return { rows: reservations };
+
+    if (q.startsWith('UPDATE reservations')) {
+      const target = reservations.find((r) => r.code === params[0]);
+      if (target && params[1]) target.status = params[1];
+      return { rows: target ? [target] : [] };
+    }
+
+    if (q.startsWith('DELETE FROM reservations')) {
+      const idx = reservations.findIndex((r) => r.code === params[0]);
+      if (idx === -1) return { rows: [] };
+      const [removed] = reservations.splice(idx, 1);
+      return { rows: [{ code: removed.code }] };
+    }
 
     if (q.startsWith('INSERT INTO brand_settings')) {
       brand = {
@@ -304,5 +336,34 @@ describe('Brasa & Olivo PostgreSQL REST API', () => {
     assert.equal(brandRes.status, 200);
     const brandBody = await brandRes.json();
     assert.equal(brandBody.data.logoShape, 'rounded');
+
+    // Full Reservations CRUD via REST
+    const resCreate = await fetch(`${baseUrl}/api/reservations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: 'RES-5510',
+        guestName: 'Laura Mendoza',
+        guestEmail: 'laura@brasaolivo.co',
+        date: '2026-12-20',
+        time: '20:00',
+        guests: 4,
+        zone: 'Terraza olivo',
+      }),
+    });
+    assert.equal(resCreate.status, 201);
+
+    const resPatch = await fetch(`${baseUrl}/api/reservations/RES-5510`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'confirmada' }),
+    });
+    assert.equal(resPatch.status, 200);
+    assert.equal((await resPatch.json()).data.status, 'confirmada');
+
+    const resDelete = await fetch(`${baseUrl}/api/reservations/RES-5510`, {
+      method: 'DELETE',
+    });
+    assert.equal(resDelete.status, 200);
   });
 });

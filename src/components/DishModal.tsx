@@ -29,6 +29,10 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
     setQuantity(1);
   }, [dish?.id]);
 
+  useEffect(() => {
+    setNote('');
+  }, [dish?.id]);
+
   const handleSubmit = () => {
     if (!dish) return;
     onAddWithNote(dish, note.trim(), imgRef.current, quantity);

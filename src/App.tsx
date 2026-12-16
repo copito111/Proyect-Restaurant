@@ -13,6 +13,7 @@ import { useBanners } from './hooks/useBanners';
 import { useDishes } from './hooks/useDishes';
 import { useCart } from './hooks/useCart';
 import { useOrderHistory } from './hooks/useOrderHistory';
+import { useReservations } from './hooks/useReservations';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { PromoBannerStrip } from './components/PromoBannerStrip';
@@ -67,6 +68,12 @@ export default function App() {
     deleteOrder,
     clearOrders,
   } = useOrderHistory();
+  const {
+    reservations,
+    addReservation,
+    updateReservationStatus,
+    deleteReservation,
+  } = useReservations();
 
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [requestedCategory, setRequestedCategory] = useState<{
@@ -361,6 +368,7 @@ export default function App() {
         brand={brand}
         banners={banners}
         orders={orders}
+        reservations={reservations}
         dishes={dishes}
         users={users}
         onClose={() => setAdminOpen(false)}
@@ -369,6 +377,8 @@ export default function App() {
         onRejectOrder={rejectOrder}
         onUpdateOrder={updateOrder}
         onDeleteOrder={deleteOrder}
+        onUpdateReservationStatus={updateReservationStatus}
+        onDeleteReservation={deleteReservation}
         onCreateDish={createDish}
         onUpdateDish={updateDish}
         onDeleteDish={deleteDish}
@@ -399,7 +409,10 @@ export default function App() {
       />
       <ReservationModal
         open={reservationOpen}
+        defaultGuestName={user?.name ?? ''}
+        guestEmail={user?.email}
         onClose={() => setReservationOpen(false)}
+        onReservationCreated={addReservation}
       />
       <OrdersModal
         open={ordersOpen}
