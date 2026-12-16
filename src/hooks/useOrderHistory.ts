@@ -21,6 +21,18 @@ const STATUS_SEQUENCE: readonly KitchenStatus[] = [
   'listo',
 ];
 
+function isValidOrderEntry(entry: unknown): entry is SubmittedOrder {
+  if (!entry || typeof entry !== 'object') return false;
+  const candidate = entry as Partial<SubmittedOrder>;
+  return (
+    typeof candidate.code === 'string' &&
+    typeof candidate.customerName === 'string' &&
+    typeof candidate.total === 'number' &&
+    Number.isFinite(candidate.total) &&
+    Array.isArray(candidate.items)
+  );
+}
+
 function readInitialOrders(): SubmittedOrder[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -28,7 +40,7 @@ function readInitialOrders(): SubmittedOrder[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return (parsed as SubmittedOrder[]).map((order) => ({
+    return parsed.filter(isValidOrderEntry).map((order) => ({
       ...order,
       status: order.status ?? 'recibido',
       adminDecision: order.adminDecision ?? 'pendiente',
@@ -218,6 +230,10 @@ export function useOrderHistory() {
     }
   }, []);
 
+  const clearOrders = useCallback(() => {
+    setOrders([]);
+  }, []);
+
   return {
     orders,
     addOrder,
@@ -227,5 +243,6 @@ export function useOrderHistory() {
     rejectOrder,
     updateOrder,
     deleteOrder,
+    clearOrders,
   };
 }

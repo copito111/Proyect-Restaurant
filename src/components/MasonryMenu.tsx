@@ -76,51 +76,60 @@ export function MasonryMenu({
     onlyFavorites;
 
   return (
-    <section id="carta" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+    <section
+      id="carta"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
+    >
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-[#141A16] sm:text-4xl">
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-[#141A16] sm:text-4xl [text-wrap:balance]">
             Nuestra carta de temporada
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-[#5C665E] sm:text-base">
-            Pasa el cursor por encima de cada plato para ver sus ingredientes y
-            pulsa <strong className="font-semibold text-[#141A16]">Agregar</strong> para
-            enviarlo volando a tu pedido.
+            Explora nuestros cortes, entradas y coctelería al fuego de roble.
+            Toca cualquier plato para ver ingredientes y maridaje, o pulsa{' '}
+            <strong className="font-semibold text-[#141A16]">Agregar</strong>.
           </p>
         </div>
 
         {/* Search and sort controls */}
         <div className="flex w-full flex-col gap-2.5 sm:flex-row md:w-auto">
           <div className="relative w-full sm:w-64 md:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C665E]" />
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C665E]"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar plato o ingrediente..."
+              placeholder="Buscar plato o ingrediente…"
               aria-label="Buscar plato o ingrediente"
-              className="w-full rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-9 text-sm text-[#141A16] placeholder:text-[#7D877F] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20"
+              className="min-h-11 w-full rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-10 pr-10 text-sm text-[#141A16] placeholder:text-[#5C665E] focus:border-[#C97A16]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C665E] hover:text-[#141A16] cursor-pointer"
+                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#5C665E] hover:text-[#141A16] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
 
           <div className="relative flex items-center">
-            <ArrowUpDown className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#5C665E]" />
+            <ArrowUpDown
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#5C665E]"
+              aria-hidden="true"
+            />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as MenuSortOption)}
               aria-label="Ordenar platos"
               data-testid="menu-sort-select"
-              className="w-full appearance-none rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-9 pr-8 text-sm font-medium text-[#141A16] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20 cursor-pointer sm:w-48"
+              className="min-h-11 w-full appearance-none rounded-full border border-[#1B2620]/15 bg-white py-2.5 pl-9 pr-8 text-sm font-medium text-[#141A16] focus:border-[#C97A16] cursor-pointer sm:w-48"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -137,6 +146,16 @@ export function MasonryMenu({
         <div
           role="tablist"
           aria-label="Categorías del menú"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const idx = DISH_CATEGORIES.indexOf(category);
+            const nextIdx =
+              e.key === 'ArrowRight'
+                ? (idx + 1) % DISH_CATEGORIES.length
+                : (idx - 1 + DISH_CATEGORIES.length) % DISH_CATEGORIES.length;
+            setCategory(DISH_CATEGORIES[nextIdx]);
+          }}
           className="flex flex-wrap items-center gap-2"
         >
           {DISH_CATEGORIES.map((cat) => {
@@ -149,7 +168,7 @@ export function MasonryMenu({
                 aria-selected={active}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                className={`relative min-h-10 rounded-full px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
                   active ? 'text-[#FAF8F3]' : 'text-[#3F4A42] hover:bg-[#F2ECE0]'
                 }`}
               >
@@ -164,8 +183,8 @@ export function MasonryMenu({
                   {cat}
                   <span
                     aria-hidden="true"
-                    className={`text-xs ${
-                      active ? 'text-[#E8B15E]' : 'text-[#7D877F]'
+                    className={`text-xs tabular-nums ${
+                      active ? 'text-[#E8B15E]' : 'text-[#5C665E]'
                     }`}
                   >
                     {categoryCounts[cat]}
@@ -179,7 +198,7 @@ export function MasonryMenu({
         {/* Dietary filter chips */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C665E]">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             Filtro:
           </span>
           {DIETARY_FILTERS.map((diet) => {
@@ -189,7 +208,8 @@ export function MasonryMenu({
                 key={diet}
                 type="button"
                 onClick={() => setTag(diet)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                aria-pressed={active}
+                className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#C97A16] text-[#141A16] font-semibold'
                     : 'bg-[#F2ECE0] text-[#3F4A42] hover:bg-[#E7DEC9]'
@@ -204,7 +224,7 @@ export function MasonryMenu({
             onClick={() => setOnlyFavorites((prev) => !prev)}
             aria-pressed={onlyFavorites}
             data-testid="filter-favorites-button"
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors tabular-nums cursor-pointer ${
               onlyFavorites
                 ? 'bg-[#141A16] text-[#FAF8F3] font-semibold'
                 : 'bg-[#F2ECE0] text-[#3F4A42] hover:bg-[#E7DEC9]'
@@ -214,14 +234,33 @@ export function MasonryMenu({
               className={`h-3 w-3 ${
                 onlyFavorites ? 'fill-[#C97A16] text-[#C97A16]' : ''
               }`}
+              aria-hidden="true"
             />
             Favoritos ({favoriteIds.length})
           </button>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('Todos');
+                setTag('Todos');
+                setQuery('');
+                setOnlyFavorites(false);
+              }}
+              className="min-h-9 rounded-full px-2.5 py-1 text-xs font-semibold text-[#A55F0A] hover:underline cursor-pointer"
+            >
+              Limpiar
+            </button>
+          )}
         </div>
       </div>
 
+      <p aria-live="polite" className="mt-4 text-xs font-medium text-[#5C665E] tabular-nums">
+        Mostrando {filtered.length} {filtered.length === 1 ? 'plato' : 'platos'}
+      </p>
+
       {/* Ordered animated editorial grid */}
-      <div className="mt-8">
+      <div className="mt-4">
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#1B2620]/20 bg-[#F2ECE0]/60 px-6 py-14 text-center">
             <p className="font-display text-2xl text-[#141A16]">

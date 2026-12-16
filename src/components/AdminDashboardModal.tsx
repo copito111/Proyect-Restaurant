@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -131,8 +131,9 @@ export function AdminDashboardModal({
   onResetBanners,
 }: AdminDashboardModalProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEscapeKey(open, onClose);
+  useEscapeKey(open, onClose, dialogRef);
 
   const pendingCount = orders.filter(
     (o) => (o.adminDecision ?? 'pendiente') === 'pendiente',
@@ -197,15 +198,17 @@ export function AdminDashboardModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D120F]/82 p-2.5 sm:p-5 backdrop-blur-md"
         >
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Panel administrativo CRUD"
             data-testid="admin-dashboard-modal"
+            tabIndex={-1}
             className="grid h-[92vh] w-full max-w-[1140px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 lg:grid-cols-[270px_1fr]"
           >
             {/* Left Dark Editorial Command Sidebar (Desktop) */}
