@@ -201,7 +201,7 @@ export function CartDrawer({
             aria-label="Panel del carrito"
             aria-modal="true"
             tabIndex={-1}
-            className="flex h-full w-full max-w-md flex-col bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="flex h-dvh w-full max-w-md flex-col bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#1B2620]/10 bg-[#141A16] px-6 py-4 text-[#FAF8F3]">

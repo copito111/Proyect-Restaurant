@@ -122,7 +122,7 @@ export function OrdersModal({
             aria-modal="true"
             aria-label="Mis pedidos recientes"
             tabIndex={-1}
-            className="relative flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="relative flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 bg-[#141A16] px-6 py-4 text-[#FAF8F3]">
@@ -170,7 +170,7 @@ export function OrdersModal({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
               {orders.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#1B2620]/20 bg-[#F2ECE0]/60 px-6 py-12 text-center">
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#C97A16] shadow-xs">

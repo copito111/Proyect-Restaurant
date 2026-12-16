@@ -81,7 +81,7 @@ export function MasonryMenu({
   return (
     <section
       id="carta"
-      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8 2xl:max-w-[1520px]"
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
@@ -292,7 +292,7 @@ export function MasonryMenu({
             <div data-testid="masonry-grid">
               <motion.div
                 layout
-                className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:gap-8"
               >
                 <AnimatePresence mode="popLayout">
                   {(midBanner && filtered.length > 6
@@ -318,7 +318,7 @@ export function MasonryMenu({
               {midBanner && filtered.length > 6 && (
                 <motion.div
                   layout
-                  className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                  className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:gap-8"
                 >
                   <AnimatePresence mode="popLayout">
                     {filtered.slice(6).map((dish) => (
@@ -326,6 +326,7 @@ export function MasonryMenu({
                         key={dish.id}
                         dish={dish}
                         quantityInCart={cartQuantities[dish.id] ?? 0}
+                        ratingSummary={ratingsByDish[dish.id]}
                         isFavorite={isFavorite(dish.id)}
                         onToggleFavorite={toggleFavorite}
                         onInspect={onInspectDish}

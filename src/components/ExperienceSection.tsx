@@ -31,7 +31,7 @@ export function ExperienceSection({ onOpenReservation }: ExperienceSectionProps)
       id="experiencia"
       className="scroll-mt-20 border-t border-[#1B2620]/10 bg-[#F2ECE0]/70 py-16"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1520px]">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <h2 className="font-display text-3xl font-semibold tracking-tight text-[#141A16] sm:text-4xl [text-wrap:balance]">

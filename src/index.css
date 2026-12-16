@@ -20,6 +20,17 @@
     background-color: var(--color-linen);
     color: var(--color-forest-ink);
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      scrollbar-gutter: stable;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -40,9 +51,18 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ember);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--color-ember);
+    outline-offset: 3px;
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom subtle scrollbars */

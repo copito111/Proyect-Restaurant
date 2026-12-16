@@ -82,7 +82,7 @@ export function Footer({
         className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-[#C97A16]/60 to-transparent"
       />
 
-      <div className="mx-auto max-w-7xl px-4 pt-14 pb-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-14 pb-24 sm:px-6 sm:pb-8 lg:px-8 2xl:max-w-[1520px]">
         {/* Top Editorial Reservation Banner */}
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#19221C] via-[#141A16] to-[#1C211A] p-6 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.85)] sm:p-8 lg:p-10">
           <div

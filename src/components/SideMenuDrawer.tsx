@@ -113,7 +113,7 @@ export function SideMenuDrawer({
             aria-label="Menú lateral de navegación"
             data-testid="side-menu-drawer"
             tabIndex={-1}
-            className="flex h-full w-full max-w-sm flex-col overscroll-contain bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="flex h-dvh w-full max-w-sm flex-col overscroll-contain bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
           >
             {/* Brand + Close Header */}
             <div className="bg-[#141A16] px-6 py-5 text-[#FAF8F3]">
@@ -182,7 +182,7 @@ export function SideMenuDrawer({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-5">
               {/* Admin CRUD CTA */}
               {role === 'admin' && (
                 <div className="rounded-2xl border border-[#C97A16]/35 bg-gradient-to-br from-[#141A16] to-[#1F2A22] p-4 text-[#FAF8F3] shadow-md">
