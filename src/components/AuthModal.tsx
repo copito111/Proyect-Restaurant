@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -99,8 +99,9 @@ export function AuthModal({
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEscapeKey(open, onClose);
+  useEscapeKey(open, onClose, dialogRef);
 
   useEffect(() => {
     if (open) {
@@ -282,14 +283,16 @@ export function AuthModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D120F]/80 p-3 sm:p-5 backdrop-blur-md"
         >
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta cliente'}
+            tabIndex={-1}
             data-testid="auth-modal"
             className="relative grid max-h-[92vh] w-full max-w-[860px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.75)] ring-1 ring-white/15 lg:grid-cols-[0.92fr_1.08fr]"
           >

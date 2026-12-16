@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, Flame, Plus, Wine, X } from 'lucide-react';
+import { Clock, Flame, Minus, Plus, Wine, X } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
 import { formatCop } from '../utils/menu';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -12,14 +12,22 @@ interface DishModalProps {
     dish: Dish,
     note: string,
     sourceImageEl: HTMLImageElement | null,
+    quantity?: number,
   ) => void;
 }
 
 export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
   const [note, setNote] = useState('');
+  const [quantity, setQuantity] = useState(1);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEscapeKey(Boolean(dish), onClose);
+  useEscapeKey(Boolean(dish), onClose, dialogRef);
+
+  useEffect(() => {
+    setNote('');
+    setQuantity(1);
+  }, [dish?.id]);
 
   useEffect(() => {
     setNote('');
@@ -27,8 +35,9 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
 
   const handleSubmit = () => {
     if (!dish) return;
-    onAddWithNote(dish, note.trim(), imgRef.current);
+    onAddWithNote(dish, note.trim(), imgRef.current, quantity);
     setNote('');
+    setQuantity(1);
     onClose();
   };
 
@@ -39,27 +48,30 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           onClick={onClose}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#141A16]/75 p-4 backdrop-blur-sm"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            ref={dialogRef}
+            initial={{ opacity: 0, scale: 0.95, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="dish-modal-title"
-            className="relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#FAF8F3] shadow-2xl md:grid-cols-12"
+            tabIndex={-1}
+            className="relative grid max-h-[90vh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-3xl bg-[#FAF8F3] shadow-2xl md:grid-cols-12"
           >
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar detalle del plato"
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#141A16]/80 text-[#FAF8F3] backdrop-blur-sm transition-colors hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+              className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#141A16]/80 text-[#FAF8F3] backdrop-blur-sm transition-colors hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="bg-[#1D2520] md:col-span-5">
@@ -67,6 +79,9 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                 ref={imgRef}
                 src={dish.image}
                 alt={dish.name}
+                width={600}
+                height={600}
+                decoding="async"
                 className="h-72 w-full object-cover md:h-full"
               />
             </div>
@@ -77,19 +92,19 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                   <span className="rounded-full bg-[#F2ECE0] px-3 py-1 text-[#141A16]">
                     {dish.category}
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-[#C97A16]" />
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Clock className="h-3.5 w-3.5 text-[#C97A16]" aria-hidden="true" />
                     {dish.prepMinutes} min
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Flame className="h-3.5 w-3.5 text-[#C97A16]" />
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Flame className="h-3.5 w-3.5 text-[#C97A16]" aria-hidden="true" />
                     {dish.calories} kcal
                   </span>
                 </div>
 
                 <h3
                   id="dish-modal-title"
-                  className="font-display mt-3 text-3xl font-semibold text-[#141A16]"
+                  className="font-display mt-3 text-3xl font-semibold text-[#141A16] [text-wrap:balance]"
                 >
                   {dish.name}
                 </h3>
@@ -114,7 +129,7 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                 </div>
 
                 <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F2ECE0] p-3 text-xs text-[#3C473F]">
-                  <Wine className="mt-0.5 h-4 w-4 shrink-0 text-[#C97A16]" />
+                  <Wine className="mt-0.5 h-4 w-4 shrink-0 text-[#C97A16]" aria-hidden="true" />
                   <span>
                     <strong className="text-[#141A16]">Maridaje sugerido:</strong>{' '}
                     {dish.pairing}
@@ -130,30 +145,56 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                   </label>
                   <input
                     id="dish-kitchen-note"
+                    name="kitchenNote"
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ej: término tres cuartos, sin cebolla, salsa aparte..."
-                    className="mt-1.5 w-full rounded-xl border border-[#1B2620]/15 bg-white px-3.5 py-2.5 text-sm text-[#141A16] placeholder:text-[#89928B] focus:border-[#C97A16] focus:outline-none focus:ring-2 focus:ring-[#C97A16]/20"
+                    placeholder="Ej: término tres cuartos, sin cebolla, salsa aparte…"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-[#1B2620]/15 bg-white px-3.5 py-2.5 text-sm text-[#141A16] placeholder:text-[#5C665E] focus:border-[#C97A16]"
                   />
                 </div>
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-[#1B2620]/10 pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#1B2620]/10 pt-4">
                 <div>
-                  <span className="block text-xs text-[#5C665E]">Precio</span>
-                  <span className="text-2xl font-bold text-[#141A16]">
-                    {formatCop(dish.priceCop)}
+                  <span className="block text-xs text-[#5C665E]">Total</span>
+                  <span className="text-2xl font-bold text-[#141A16] tabular-nums">
+                    {formatCop(dish.priceCop * quantity)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#C97A16] px-6 py-3 text-sm font-semibold text-[#141A16] shadow-md transition-colors hover:bg-[#DDA03A] cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  Agregar al pedido
-                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="inline-flex items-center gap-1 rounded-full bg-[#F2ECE0] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Disminuir cantidad"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#141A16] shadow-xs hover:bg-[#141A16] hover:text-white cursor-pointer"
+                    >
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <span className="min-w-6 text-center text-xs font-bold tabular-nums">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                      aria-label="Aumentar cantidad"
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#141A16] shadow-xs hover:bg-[#141A16] hover:text-white cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#C97A16] px-6 py-3 text-sm font-semibold text-[#141A16] shadow-md transition-colors hover:bg-[#DDA03A] cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Agregar al pedido
+                  </button>
+                </div>
               </div>
             </div>
           </motion.div>
