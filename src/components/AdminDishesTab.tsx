@@ -153,16 +153,16 @@ export function AdminDishesTab({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/8 bg-white/80 p-3 shadow-xs">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7D877F]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar producto por nombre o categoría..."
             aria-label="Buscar productos en catálogo"
-            className="w-full rounded-full border border-[#1B2620]/15 bg-white py-2 pl-9 pr-4 text-xs text-[#141A16] focus:border-[#C97A16] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#1B2620]/15 bg-[#FAF8F3] pl-10 pr-4 text-xs text-[#141A16] transition-[border-color,box-shadow] duration-150 focus:border-[#C97A16] focus:bg-white focus:ring-3 focus:ring-[#C97A16]/15 focus:outline-none"
           />
         </div>
 
@@ -170,7 +170,7 @@ export function AdminDishesTab({
           <button
             type="button"
             onClick={onResetCatalog}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#1B2620]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#4A554D] hover:border-[#C97A16] hover:text-[#141A16] cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#1B2620]/15 bg-white px-3.5 text-xs font-semibold text-[#4A554D] transition-[border-color,color] duration-150 hover:border-[#C97A16] hover:text-[#141A16] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Restaurar 18 base
@@ -179,7 +179,7 @@ export function AdminDishesTab({
             type="button"
             data-testid="admin-create-dish-button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#C97A16] px-4 py-2 text-xs font-semibold text-[#141A16] transition-colors hover:bg-[#DDA03A] cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#141A16] px-4 text-xs font-semibold text-[#FAF8F3] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             Nuevo plato
@@ -390,26 +390,26 @@ export function AdminDishesTab({
           <li
             key={dish.id}
             data-testid={`admin-dish-${dish.id}`}
-            className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/10 bg-white p-3 shadow-xs"
+            className="flex items-center gap-3.5 rounded-2xl border border-[#1B2620]/10 bg-white p-3.5 shadow-[0_2px_12px_-6px_rgba(20,26,22,0.12)] transition-[border-color,box-shadow] duration-150 hover:border-[#C97A16]/45"
           >
             <img
               src={dish.image}
               alt={dish.name}
-              className="h-16 w-16 shrink-0 rounded-xl object-cover"
+              className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-black/10"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="rounded-full bg-[#F2ECE0] px-2 py-0.5 text-[10px] font-semibold text-[#4A554D]">
                   {dish.category}
                 </span>
-                <span className="text-[11px] text-[#7D877F]">
+                <span className="text-[11px] text-[#7D877F] tabular-nums">
                   {dish.prepMinutes} min
                 </span>
               </div>
               <p className="mt-0.5 truncate font-display text-sm font-semibold text-[#141A16]">
                 {dish.name}
               </p>
-              <p className="text-xs font-bold text-[#A55F0A]">
+              <p className="text-xs font-bold text-[#A55F0A] tabular-nums">
                 {formatCop(dish.priceCop)}
               </p>
             </div>

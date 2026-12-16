@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  CheckCircle2,
   ClipboardList,
+  Clock,
+  Flame,
   ShieldCheck,
+  TrendingUp,
   Users,
   UtensilsCrossed,
   X,
@@ -50,6 +54,30 @@ interface AdminDashboardModalProps {
 
 type AdminTab = 'orders' | 'dishes' | 'users';
 
+const SECTION_META: Record<
+  AdminTab,
+  { readonly eyebrow: string; readonly title: string; readonly subtitle: string }
+> = {
+  orders: {
+    eyebrow: 'Operaciones en vivo',
+    title: 'Pedidos y confirmaciones',
+    subtitle:
+      'Acepta comandas entrantes, actualiza el avance en cocina o registra pedidos directos de barra.',
+  },
+  dishes: {
+    eyebrow: 'Catálogo de autor',
+    title: 'Productos de la carta (CRUD)',
+    subtitle:
+      'Crea platos nuevos con fotografía propia, edita precios e ingredientes o restaura la carta base.',
+  },
+  users: {
+    eyebrow: 'Control de accesos',
+    title: 'Cuentas y roles',
+    subtitle:
+      'Administra cuentas de clientes y administradores, actualiza avatares y mantén la seguridad activa.',
+  },
+};
+
 export function AdminDashboardModal({
   open,
   orders,
@@ -83,6 +111,40 @@ export function AdminDashboardModal({
     .filter((o) => o.adminDecision !== 'rechazado')
     .reduce((sum, o) => sum + o.total, 0);
 
+  const navItems: readonly {
+    readonly id: AdminTab;
+    readonly label: string;
+    readonly caption: string;
+    readonly count: number;
+    readonly alertCount?: number;
+    readonly icon: typeof ClipboardList;
+  }[] = [
+    {
+      id: 'orders',
+      label: 'Pedidos',
+      caption: 'Confirmar y cocina',
+      count: orders.length,
+      alertCount: pendingCount,
+      icon: ClipboardList,
+    },
+    {
+      id: 'dishes',
+      label: 'Productos CRUD',
+      caption: 'Carta e imágenes',
+      count: dishes.length,
+      icon: UtensilsCrossed,
+    },
+    {
+      id: 'users',
+      label: 'Cuentas',
+      caption: 'Roles y perfiles',
+      count: users.length,
+      icon: Users,
+    },
+  ];
+
+  const activeMeta = SECTION_META[activeTab];
+
   return (
     <AnimatePresence>
       {open && (
@@ -90,151 +152,289 @@ export function AdminDashboardModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141A16]/80 p-3 sm:p-5 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D120F]/82 p-2.5 sm:p-5 backdrop-blur-md"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Panel administrativo CRUD"
             data-testid="admin-dashboard-modal"
-            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-[#FAF8F3] text-[#1B2620] shadow-2xl"
+            className="grid h-[92vh] w-full max-w-[1140px] grid-cols-1 overflow-hidden rounded-[28px] bg-[#FAF8F3] text-[#1B2620] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15 lg:grid-cols-[270px_1fr]"
           >
-            {/* Header */}
-            <div className="bg-[#141A16] px-6 py-5 text-[#FAF8F3]">
-              <div className="flex items-center justify-between gap-4">
+            {/* Left Dark Editorial Command Sidebar (Desktop) */}
+            <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#141A16] p-6 text-[#FAF8F3] lg:flex">
+              <img
+                src="/dishes/picanha-brasa.jpg"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-18"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#141A16]/95 via-[#141A16]/90 to-[#0C100E]" />
+
+              <div className="relative z-10">
+                {/* Brand Lockup */}
                 <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/20 text-[#E5A243] ring-1 ring-[#C97A16]/50">
-                    <ShieldCheck className="h-5 w-5" />
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C97A16]/20 text-[#F2BA68] ring-1 ring-[#C97A16]/50">
+                    <Flame className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="font-display text-2xl font-semibold leading-none">
-                      Panel Admin · Gestión CRUD
-                    </h2>
-                    <p className="mt-1 text-xs text-[#A8B2AA]">
-                      Acepta y confirma pedidos, administra la carta y gestiona cuentas
+                    <p className="font-display text-lg font-semibold leading-tight tracking-tight text-[#FAF8F3]">
+                      Brasa &amp; Olivo
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E5A243]">
+                      Consola Admin
                     </p>
                   </div>
                 </div>
+
+                {/* Vertical Navigation */}
+                <p className="mt-7 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8E9991]">
+                  Módulos CRUD
+                </p>
+                <nav className="mt-2.5 space-y-1.5" aria-label="Navegación administrativa">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-testid={`admin-tab-${item.id}`}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`relative z-10 flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-3 text-left transition-colors duration-150 cursor-pointer ${
+                          active
+                            ? 'text-[#141A16]'
+                            : 'text-[#CBD3CD] hover:bg-white/6 hover:text-[#FAF8F3]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="admin-sidebar-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            className="absolute inset-0 -z-10 rounded-2xl bg-[#E5A243] shadow-[0_8px_20px_-8px_rgba(229,162,67,0.75)]"
+                          />
+                        )}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                              active
+                                ? 'bg-[#141A16]/12 text-[#141A16]'
+                                : 'bg-white/8 text-[#E5A243]'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold leading-tight">
+                              {item.label}
+                            </p>
+                            <p
+                              className={`truncate text-[10px] ${
+                                active ? 'text-[#141A16]/75' : 'text-[#97A29A]'
+                              }`}
+                            >
+                              {item.caption}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                            active
+                              ? 'bg-[#141A16] text-[#FAF8F3]'
+                              : item.alertCount && item.alertCount > 0
+                                ? 'bg-[#C97A16] text-[#141A16]'
+                                : 'bg-white/10 text-[#D6DDD8]'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* Bottom Live Operations Card */}
+              <div className="relative z-10 space-y-3">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E5A243]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Resumen de turno
+                  </p>
+                  <dl className="mt-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <dt className="text-[#A8B2AA]">Por confirmar</dt>
+                      <dd className="font-bold text-[#F2BA68] tabular-nums">
+                        {pendingCount}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <dt className="text-[#A8B2AA]">Confirmados</dt>
+                      <dd className="font-bold text-[#98D9B6] tabular-nums">
+                        {confirmedCount}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-white/10 pt-2">
+                      <dt className="text-[#A8B2AA]">Ventas activas</dt>
+                      <dd className="font-bold text-[#FAF8F3] tabular-nums">
+                        {formatCop(confirmedRevenue)}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Cerrar panel administrativo"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-[#B8C2BA] hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-xs font-semibold text-[#D6DDD8] transition-[background-color,color] duration-150 hover:bg-white/12 hover:text-white cursor-pointer"
                 >
-                  <X className="h-4 w-4" />
+                  Volver al restaurante
                 </button>
               </div>
+            </aside>
 
-              {/* KPI Strip */}
-              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                  <p className="text-[11px] text-[#A8B2AA]">Por confirmar</p>
-                  <p className="font-display mt-0.5 text-2xl font-semibold text-[#E5A243]">
-                    {pendingCount}
-                  </p>
+            {/* Right Warm Linen Workspace */}
+            <div className="flex min-h-0 flex-col bg-[#FAF8F3]">
+              {/* Top Workspace Header */}
+              <div className="border-b border-[#1B2620]/10 bg-white/85 px-5 py-4 backdrop-blur-sm sm:px-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#A55F0A]">
+                      {activeMeta.eyebrow}
+                    </p>
+                    <h2 className="font-display mt-0.5 text-2xl font-semibold tracking-tight text-[#141A16] [text-wrap:balance]">
+                      {activeMeta.title}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[#5C665E] [text-wrap:pretty]">
+                      {activeMeta.subtitle}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Cerrar panel administrativo"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#1B2620]/12 bg-[#FAF8F3] text-[#4A554D] transition-[background-color,color,transform] duration-150 hover:bg-[#141A16] hover:text-[#FAF8F3] active:scale-95 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                  <p className="text-[11px] text-[#A8B2AA]">Confirmados</p>
-                  <p className="font-display mt-0.5 text-2xl font-semibold text-[#98D9B6]">
-                    {confirmedCount}
-                  </p>
+
+                {/* Mobile Tab Switcher */}
+                <div className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#EFE9DC] p-1 lg:hidden">
+                  {navItems.map((item) => {
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-testid={`admin-tab-mobile-${item.id}`}
+                        onClick={() => setActiveTab(item.id)}
+                        className={`rounded-xl px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#141A16] text-[#FAF8F3]'
+                            : 'text-[#4A554D] hover:text-[#141A16]'
+                        }`}
+                      >
+                        {item.label} ({item.count})
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                  <p className="text-[11px] text-[#A8B2AA]">Platos activos</p>
-                  <p className="font-display mt-0.5 text-2xl font-semibold text-[#FAF8F3]">
-                    {dishes.length}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                  <p className="text-[11px] text-[#A8B2AA]">Ventas activas</p>
-                  <p className="font-display mt-0.5 text-xl font-semibold text-[#FAF8F3]">
-                    {formatCop(confirmedRevenue)}
-                  </p>
+
+                {/* Compact Executive KPI Strip */}
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#C97A16]/15 text-[#A55F0A]">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-[#5C665E]">Por confirmar</p>
+                      <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
+                        {pendingCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2F6B4F]/15 text-[#2F6B4F]">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-[#5C665E]">Confirmados</p>
+                      <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
+                        {confirmedCount}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#141A16]/8 text-[#141A16]">
+                      <UtensilsCrossed className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-[#5C665E]">Platos activos</p>
+                      <p className="font-display text-lg font-semibold leading-tight text-[#141A16] tabular-nums">
+                        {dishes.length}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#1B2620]/8 bg-[#FAF8F3] px-3.5 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2F6B4F]/12 text-[#2F6B4F]">
+                      <TrendingUp className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-[#5C665E]">Ventas activas</p>
+                      <p className="truncate font-display text-base font-semibold leading-tight text-[#141A16] tabular-nums">
+                        {formatCop(confirmedRevenue)}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Tabs */}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  data-testid="admin-tab-orders"
-                  onClick={() => setActiveTab('orders')}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'orders'
-                      ? 'bg-[#C97A16] text-[#141A16]'
-                      : 'bg-white/10 text-[#D6DDD8] hover:bg-white/15'
-                  }`}
-                >
-                  <ClipboardList className="h-3.5 w-3.5" />
-                  Pedidos ({orders.length})
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-tab-dishes"
-                  onClick={() => setActiveTab('dishes')}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'dishes'
-                      ? 'bg-[#C97A16] text-[#141A16]'
-                      : 'bg-white/10 text-[#D6DDD8] hover:bg-white/15'
-                  }`}
-                >
-                  <UtensilsCrossed className="h-3.5 w-3.5" />
-                  Productos CRUD ({dishes.length})
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-tab-users"
-                  onClick={() => setActiveTab('users')}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeTab === 'users'
-                      ? 'bg-[#C97A16] text-[#141A16]'
-                      : 'bg-white/10 text-[#D6DDD8] hover:bg-white/15'
-                  }`}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  Cuentas ({users.length})
-                </button>
+              {/* Scrollable CRUD Canvas */}
+              <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-7">
+                {activeTab === 'orders' && (
+                  <AdminOrdersTab
+                    orders={orders}
+                    dishes={dishes}
+                    onCreateOrder={onCreateOrder}
+                    onConfirmOrder={onConfirmOrder}
+                    onRejectOrder={onRejectOrder}
+                    onUpdateOrder={onUpdateOrder}
+                    onDeleteOrder={onDeleteOrder}
+                  />
+                )}
+
+                {activeTab === 'dishes' && (
+                  <AdminDishesTab
+                    dishes={dishes}
+                    onCreateDish={onCreateDish}
+                    onUpdateDish={onUpdateDish}
+                    onDeleteDish={onDeleteDish}
+                    onResetCatalog={onResetCatalog}
+                  />
+                )}
+
+                {activeTab === 'users' && (
+                  <AdminUsersTab
+                    users={users}
+                    onCreateUser={onCreateUser}
+                    onUpdateUser={onUpdateUser}
+                    onDeleteUser={onDeleteUser}
+                  />
+                )}
               </div>
-            </div>
-
-            {/* Body */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-              {activeTab === 'orders' && (
-                <AdminOrdersTab
-                  orders={orders}
-                  dishes={dishes}
-                  onCreateOrder={onCreateOrder}
-                  onConfirmOrder={onConfirmOrder}
-                  onRejectOrder={onRejectOrder}
-                  onUpdateOrder={onUpdateOrder}
-                  onDeleteOrder={onDeleteOrder}
-                />
-              )}
-
-              {activeTab === 'dishes' && (
-                <AdminDishesTab
-                  dishes={dishes}
-                  onCreateDish={onCreateDish}
-                  onUpdateDish={onUpdateDish}
-                  onDeleteDish={onDeleteDish}
-                  onResetCatalog={onResetCatalog}
-                />
-              )}
-
-              {activeTab === 'users' && (
-                <AdminUsersTab
-                  users={users}
-                  onCreateUser={onCreateUser}
-                  onUpdateUser={onUpdateUser}
-                  onDeleteUser={onDeleteUser}
-                />
-              )}
             </div>
           </motion.div>
         </motion.div>

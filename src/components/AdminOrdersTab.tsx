@@ -118,16 +118,16 @@ export function AdminOrdersTab({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/8 bg-white/80 p-3 shadow-xs">
         <div className="flex flex-wrap gap-1.5">
           {DECISION_FILTER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setFilter(opt.value)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 cursor-pointer ${
                 filter === opt.value
-                  ? 'bg-[#141A16] text-[#FAF8F3]'
+                  ? 'bg-[#141A16] text-[#FAF8F3] shadow-xs'
                   : 'bg-[#F2ECE0] text-[#3C473F] hover:bg-[#E7DEC9]'
               }`}
             >
@@ -140,7 +140,7 @@ export function AdminOrdersTab({
           type="button"
           data-testid="admin-new-order-toggle"
           onClick={() => setCreating((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#C97A16] px-4 py-2 text-xs font-semibold text-[#141A16] transition-colors hover:bg-[#DDA03A] cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141A16] px-4 text-xs font-semibold text-[#FAF8F3] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           {creating ? 'Cancelar comanda' : 'Nueva comanda manual'}
@@ -221,13 +221,15 @@ export function AdminOrdersTab({
 
       {/* Orders List */}
       {visibleOrders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#1B2620]/20 bg-white/70 px-6 py-12 text-center">
-          <Clock className="mx-auto h-8 w-8 text-[#C97A16]" />
-          <p className="font-display mt-3 text-xl font-medium text-[#141A16]">
+        <div className="rounded-2xl border border-dashed border-[#1B2620]/18 bg-white px-6 py-14 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4EFE4] text-[#C97A16]">
+            <Clock className="h-6 w-6" />
+          </div>
+          <p className="font-display mt-3.5 text-xl font-semibold text-[#141A16]">
             No hay pedidos en esta vista
           </p>
-          <p className="mt-1 text-xs text-[#5C665E]">
-            Cuando un visitante o cliente realice un pedido desde el carrito, aparecerá aquí para que lo aceptes y confirmes.
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#5C665E]">
+            Cuando un visitante o cliente realice un pedido desde el carrito, aparecerá aquí para que lo aceptes y confirmes al instante.
           </p>
         </div>
       ) : (
@@ -240,7 +242,7 @@ export function AdminOrdersTab({
               <li
                 key={order.code}
                 data-testid={`admin-order-${order.code}`}
-                className="rounded-2xl border border-[#1B2620]/12 bg-white p-4 shadow-xs"
+                className="rounded-2xl border border-[#1B2620]/10 bg-white p-4.5 shadow-[0_2px_12px_-6px_rgba(20,26,22,0.12)] transition-[border-color,box-shadow] duration-150 hover:border-[#C97A16]/40"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
