@@ -4,6 +4,14 @@ import type {
   OrderDecision,
   SubmittedOrder,
 } from '../types/restaurant';
+import {
+  apiCreateOrder,
+  apiDeleteOrder,
+  apiFetchOrders,
+  apiUpdateOrder,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const ORDERS_STORAGE_KEY = 'brasa-olivo.orders.v1';
 
@@ -143,12 +151,32 @@ export function useOrderHistory() {
     }
   }, [orders]);
 
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchOrders();
+      if (active && res.ok && Array.isArray(res.data)) {
+        setOrders(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const addOrder = useCallback((order: SubmittedOrder) => {
     setOrders((prev) => addSubmittedOrder(prev, order));
+    if (isPostgresApiActive()) {
+      void apiCreateOrder(order);
+    }
   }, []);
 
   const updateStatus = useCallback((code: string, status: KitchenStatus) => {
     setOrders((prev) => setOrderStatus(prev, code, status));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, { status });
+    }
   }, []);
 
   const advanceStatus = useCallback((code: string) => {
@@ -157,18 +185,37 @@ export function useOrderHistory() {
 
   const confirmOrder = useCallback((code: string, adminNote?: string) => {
     setOrders((prev) => confirmOrderEntry(prev, code, adminNote));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, {
+        adminDecision: 'confirmado',
+        status: 'en_brasas',
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      });
+    }
   }, []);
 
   const rejectOrder = useCallback((code: string, adminNote?: string) => {
     setOrders((prev) => rejectOrderEntry(prev, code, adminNote));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, {
+        adminDecision: 'rechazado',
+        ...(adminNote !== undefined ? { adminNote } : {}),
+      });
+    }
   }, []);
 
   const updateOrder = useCallback((code: string, patch: OrderUpdatePatch) => {
     setOrders((prev) => updateOrderEntry(prev, code, patch));
+    if (isPostgresApiActive()) {
+      void apiUpdateOrder(code, patch as Record<string, unknown>);
+    }
   }, []);
 
   const deleteOrder = useCallback((code: string) => {
     setOrders((prev) => deleteOrderEntry(prev, code));
+    if (isPostgresApiActive()) {
+      void apiDeleteOrder(code);
+    }
   }, []);
 
   return {

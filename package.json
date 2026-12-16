@@ -6,15 +6,22 @@
   "description": "Brasa & Olivo — Experiencia gastronómica interactiva con menú Masonry animado, fotografías originales, animación fly-to-cart y gestión de reservas.",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node --env-file-if-exists=.env server/index.js",
+    "db:migrate": "node --env-file-if-exists=.env server/migrate.js",
+    "db:seed": "node --env-file-if-exists=.env server/seed.js",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:api": "node --test server/api.test.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
     "framer-motion": "^12.6.0",
     "lucide-react": "^0.511.0",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

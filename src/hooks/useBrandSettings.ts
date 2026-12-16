@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BrandSettings } from '../types/restaurant';
+import {
+  apiFetchBrand,
+  apiSaveBrand,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const BRAND_STORAGE_KEY = 'brasa-olivo.brand.v1';
 
@@ -56,12 +62,35 @@ export function useBrandSettings() {
     }
   }, [brand]);
 
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchBrand();
+      if (active && res.ok && res.data) {
+        setBrand(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const updateBrand = useCallback((patch: Partial<BrandSettings>) => {
-    setBrand((prev) => updateBrandEntry(prev, patch));
+    setBrand((prev) => {
+      const next = updateBrandEntry(prev, patch);
+      if (isPostgresApiActive()) {
+        void apiSaveBrand(next);
+      }
+      return next;
+    });
   }, []);
 
   const resetBrand = useCallback(() => {
     setBrand(DEFAULT_BRAND_SETTINGS);
+    if (isPostgresApiActive()) {
+      void apiSaveBrand(DEFAULT_BRAND_SETTINGS);
+    }
   }, []);
 
   return {

@@ -87,9 +87,36 @@ export function ConciergeChatbot({
     return getWelcomeReply(ctx).suggestions ?? [];
   });
 
+  const sessionKey = `${role}:${user?.id ?? 'guest'}`;
+  const prevSessionKeyRef = useRef(sessionKey);
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
   useEscapeKey(open, () => setOpen(false));
+
+  // Sync chatbot greeting, role actions and suggestions immediately on session/role switch
+  useEffect(() => {
+    if (prevSessionKeyRef.current === sessionKey) return;
+    prevSessionKeyRef.current = sessionKey;
+    const welcome = getWelcomeReply({
+      role,
+      user,
+      brandName: brand.name,
+      dishes,
+      banners,
+      orders,
+      cartCount,
+    });
+    setMessages([
+      {
+        id: `welcome-${sessionKey}-${Date.now()}`,
+        sender: 'bot',
+        text: welcome.text,
+        time: nowTimeLabel(),
+        actions: welcome.actions,
+      },
+    ]);
+    setSuggestions(welcome.suggestions ?? []);
+  }, [sessionKey, role, user, brand.name, dishes, banners, orders, cartCount]);
 
   useEffect(() => {
     if (open && typeof listEndRef.current?.scrollIntoView === 'function') {
@@ -172,9 +199,27 @@ export function ConciergeChatbot({
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#4ADE80] ring-2 ring-[#141A16]" />
                 </span>
                 <div>
-                  <h2 className="font-display text-base font-semibold leading-tight">
-                    Concierge {brand.name}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-base font-semibold leading-tight">
+                      Concierge {brand.name}
+                    </h2>
+                    <span
+                      data-testid="chatbot-role-badge"
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        role === 'admin'
+                          ? 'bg-[#C97A16]/25 text-[#F2BA68]'
+                          : role === 'cliente'
+                            ? 'bg-[#2F6B4F]/35 text-[#A5E0C2]'
+                            : 'bg-white/10 text-[#CBD3CD]'
+                      }`}
+                    >
+                      {role === 'admin'
+                        ? 'Admin'
+                        : role === 'cliente'
+                          ? 'Cliente'
+                          : 'Visitante'}
+                    </span>
+                  </div>
                   <p className="text-[11px] text-[#A8B2AA]">
                     Sugerencias, cupones y guía en vivo
                   </p>

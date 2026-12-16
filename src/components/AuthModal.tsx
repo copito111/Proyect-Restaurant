@@ -50,12 +50,14 @@ interface AuthModalProps {
     password: string;
   }) => AuthActionResult;
   readonly onLoginDemo: (role: AccountRole) => AuthActionResult;
-  readonly onRequestPasswordReset: (email: string) => PasswordResetRequestResult;
+  readonly onRequestPasswordReset: (
+    email: string,
+  ) => PasswordResetRequestResult | Promise<PasswordResetRequestResult>;
   readonly onConfirmPasswordReset: (
     email: string,
     code: string,
     newPassword: string,
-  ) => AuthActionResult;
+  ) => AuthActionResult | Promise<AuthActionResult>;
 }
 
 type FieldName = 'name' | 'email' | 'password' | 'confirmPassword' | 'acceptTerms';

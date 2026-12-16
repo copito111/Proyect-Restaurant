@@ -31,8 +31,11 @@ jobs:
       - name: Verificación de tipos (TypeScript)
         run: npm run typecheck
 
-      - name: Pruebas automatizadas (Vitest)
+      - name: Pruebas automatizadas Frontend (Vitest)
         run: npm test
+
+      - name: Pruebas automatizadas API PostgreSQL (Node Test)
+        run: npm run test:api
 
       - name: Build de producción (Vite)
         run: npm run build
