@@ -112,15 +112,15 @@ export function AdminUsersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/8 bg-white/80 p-3 shadow-xs">
         <p className="text-xs text-[#5C665E]">
-          Crea, edita foto de perfil y gestiona roles de las cuentas registradas.
+          Crea cuentas nuevas, sube fotos de perfil y administra roles de acceso.
         </p>
         <button
           type="button"
           data-testid="admin-create-user-button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#C97A16] px-4 py-2 text-xs font-semibold text-[#141A16] transition-colors hover:bg-[#DDA03A] cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141A16] px-4 text-xs font-semibold text-[#FAF8F3] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Nueva cuenta
@@ -259,7 +259,7 @@ export function AdminUsersTab({
           <li
             key={account.id}
             data-testid={`admin-user-${account.id}`}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/10 bg-white p-4 shadow-xs"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/10 bg-white p-4 shadow-[0_2px_12px_-6px_rgba(20,26,22,0.12)] transition-[border-color,box-shadow] duration-150 hover:border-[#C97A16]/45"
           >
             <div className="flex min-w-0 items-center gap-3">
               {account.avatar ? (
