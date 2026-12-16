@@ -135,13 +135,21 @@ export function SideMenuDrawer({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243]">
-                      {role === 'admin' ? (
-                        <ShieldCheck className="h-5 w-5" />
-                      ) : (
-                        <User className="h-5 w-5" />
-                      )}
-                    </span>
+                    {user?.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt={user.name}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#C97A16]/50"
+                      />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C97A16]/15 text-[#E5A243]">
+                        {role === 'admin' ? (
+                          <ShieldCheck className="h-5 w-5" />
+                        ) : (
+                          <User className="h-5 w-5" />
+                        )}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[#FAF8F3]">
                         {user ? user.name : 'Modo visitante'}

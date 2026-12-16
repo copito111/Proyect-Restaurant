@@ -25,6 +25,11 @@ import {
   validateEmailField,
   validateNameField,
 } from '../utils/authValidation';
+import {
+  MAX_IMAGE_FILE_BYTES,
+  validateImageFile,
+  validateImageUrl,
+} from '../utils/imageUpload';
 import type { SubmittedOrder, UserAccount } from '../types/restaurant';
 
 const BASE_ORDER: SubmittedOrder = {
@@ -238,6 +243,71 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
       /bloqueada temporalmente/i,
     );
     expect(screen.getByTestId('auth-submit-button')).toBeDisabled();
+  });
+
+  it('validates uploaded image files and lets Admin upload a real dish photo and user avatar', async () => {
+    const pdfFile = new File(['%PDF'], 'carta.pdf', { type: 'application/pdf' });
+    expect(validateImageFile(pdfFile)).toMatch(/Formato no compatible/i);
+
+    const oversized = new File([new Uint8Array(MAX_IMAGE_FILE_BYTES + 1)], 'grande.jpg', {
+      type: 'image/jpeg',
+    });
+    expect(validateImageFile(oversized)).toMatch(/supera el límite/i);
+
+    expect(validateImageUrl('javascript:alert(1)')).toBeTruthy();
+    expect(validateImageUrl('https://cdn.brasaolivo.co/plato.jpg')).toBeNull();
+
+    render(<App />);
+
+    // Sign in as Demo Admin and open Panel Admin
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('demo-login-admin'));
+    fireEvent.click(screen.getByTestId('navbar-admin-button'));
+
+    // Go to Productos CRUD -> Nuevo plato -> upload a real PNG file
+    fireEvent.click(screen.getByTestId('admin-tab-dishes'));
+    fireEvent.click(screen.getByTestId('admin-create-dish-button'));
+
+    const dishPhoto = new File(['fake-png-bytes'], 'chuleta.png', {
+      type: 'image/png',
+    });
+    const dishFileInput = screen.getByTestId('dish-image-upload-file-input');
+    fireEvent.change(dishFileInput, { target: { files: [dishPhoto] } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('dish-image-upload-status')).toHaveTextContent(
+        /Cargada correctamente/i,
+      );
+    });
+
+    const previewImg = screen.getByTestId('dish-image-upload-preview');
+    expect(previewImg.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+
+    fireEvent.change(screen.getByLabelText('Nombre del plato'), {
+      target: { value: 'Chuleta ahumada con foto propia' },
+    });
+    fireEvent.click(screen.getByTestId('admin-save-dish-button'));
+    expect(
+      screen.getAllByText('Chuleta ahumada con foto propia').length,
+    ).toBeGreaterThanOrEqual(1);
+
+    // Go to Cuentas tab -> edit demo client avatar via ImageUploadField
+    fireEvent.click(screen.getByTestId('admin-tab-users'));
+    fireEvent.click(screen.getByTestId('admin-edit-user-usr-client-demo'));
+    const avatarPhoto = new File(['fake-jpg-bytes'], 'avatar.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(screen.getByTestId('user-avatar-upload-file-input'), {
+      target: { files: [avatarPhoto] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-avatar-upload-status')).toHaveTextContent(
+        /Cargada correctamente/i,
+      );
+    });
+    fireEvent.click(screen.getByTestId('admin-save-user-button'));
+    expect(screen.getByText('Cuenta actualizada correctamente.')).toBeInTheDocument();
   });
 
   it('lets Admin confirm/delete an order and execute CRUD on dishes', async () => {

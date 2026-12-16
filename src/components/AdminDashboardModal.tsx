@@ -3,23 +3,24 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ClipboardList,
   ShieldCheck,
-  Trash2,
   Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
 import type {
+  AccountRole,
   Dish,
   DishInput,
   PublicUser,
   SubmittedOrder,
 } from '../types/restaurant';
 import type { OrderUpdatePatch } from '../hooks/useOrderHistory';
-import type { AuthActionResult } from '../hooks/useAuth';
+import type { AuthActionResult, UserUpdatePatch } from '../hooks/useAuth';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCop } from '../utils/menu';
 import { AdminOrdersTab } from './AdminOrdersTab';
 import { AdminDishesTab } from './AdminDishesTab';
+import { AdminUsersTab } from './AdminUsersTab';
 
 interface AdminDashboardModalProps {
   readonly open: boolean;
@@ -36,6 +37,14 @@ interface AdminDashboardModalProps {
   readonly onUpdateDish: (dishId: string, input: DishInput) => void;
   readonly onDeleteDish: (dishId: string) => void;
   readonly onResetCatalog: () => void;
+  readonly onCreateUser: (input: {
+    name: string;
+    email: string;
+    password: string;
+    role?: AccountRole;
+    avatar?: string;
+  }) => AuthActionResult;
+  readonly onUpdateUser: (userId: string, patch: UserUpdatePatch) => AuthActionResult;
   readonly onDeleteUser: (userId: string) => AuthActionResult;
 }
 
@@ -56,10 +65,11 @@ export function AdminDashboardModal({
   onUpdateDish,
   onDeleteDish,
   onResetCatalog,
+  onCreateUser,
+  onUpdateUser,
   onDeleteUser,
 }: AdminDashboardModalProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
-  const [userNotice, setUserNotice] = useState<string | null>(null);
 
   useEscapeKey(open, onClose);
 
@@ -72,11 +82,6 @@ export function AdminDashboardModal({
   const confirmedRevenue = orders
     .filter((o) => o.adminDecision !== 'rechazado')
     .reduce((sum, o) => sum + o.total, 0);
-
-  const handleRemoveUser = (userId: string) => {
-    const res = onDeleteUser(userId);
-    setUserNotice(res.ok ? 'Cuenta eliminada correctamente.' : res.error ?? null);
-  };
 
   return (
     <AnimatePresence>
@@ -223,54 +228,12 @@ export function AdminDashboardModal({
               )}
 
               {activeTab === 'users' && (
-                <div className="space-y-3">
-                  {userNotice && (
-                    <p className="rounded-xl border border-[#2F6B4F]/25 bg-[#2F6B4F]/10 px-4 py-2 text-xs font-medium text-[#2F6B4F]">
-                      {userNotice}
-                    </p>
-                  )}
-                  <ul className="grid gap-3 sm:grid-cols-2">
-                    {users.map((account) => (
-                      <li
-                        key={account.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-[#1B2620]/10 bg-white p-4 shadow-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate font-semibold text-sm text-[#141A16]">
-                              {account.name}
-                            </p>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                account.role === 'admin'
-                                  ? 'bg-[#141A16] text-[#E5A243]'
-                                  : 'bg-[#2F6B4F]/15 text-[#2F6B4F]'
-                              }`}
-                            >
-                              {account.role === 'admin' ? 'Admin' : 'Cliente'}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-[#5C665E]">
-                            {account.email}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[#89928B]">
-                            Alta: {account.createdAt}
-                          </p>
-                        </div>
-                        {account.role !== 'admin' && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveUser(account.id)}
-                            aria-label={`Eliminar cuenta ${account.email}`}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <AdminUsersTab
+                  users={users}
+                  onCreateUser={onCreateUser}
+                  onUpdateUser={onUpdateUser}
+                  onDeleteUser={onDeleteUser}
+                />
               )}
             </div>
           </motion.div>

@@ -165,7 +165,13 @@ export function Navbar({
               data-testid="navbar-user-chip"
               className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#FAF8F3] transition-colors hover:border-[#C97A16] sm:inline-flex cursor-pointer"
             >
-              {role === 'admin' ? (
+              {user?.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  className="h-5 w-5 rounded-full object-cover ring-1 ring-white/25"
+                />
+              ) : role === 'admin' ? (
                 <ShieldCheck className="h-3.5 w-3.5 text-[#E5A243]" />
               ) : (
                 <User className="h-3.5 w-3.5 text-[#98D9B6]" />

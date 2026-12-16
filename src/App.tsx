@@ -20,8 +20,18 @@ import { CartToast } from './components/CartToast';
 import { MobileCartBar } from './components/MobileCartBar';
 
 export default function App() {
-  const { user, role, users, login, register, loginAsDemo, logout, deleteUser } =
-    useAuth();
+  const {
+    user,
+    role,
+    users,
+    login,
+    register,
+    loginAsDemo,
+    logout,
+    createUser,
+    updateUser,
+    deleteUser,
+  } = useAuth();
   const { dishes, createDish, updateDish, deleteDish, resetCatalog } = useDishes();
   const { items, addItem, updateQuantity, removeItem, clearCart } = useCart();
   const {
@@ -209,6 +219,8 @@ export default function App() {
         onUpdateDish={updateDish}
         onDeleteDish={deleteDish}
         onResetCatalog={resetCatalog}
+        onCreateUser={createUser}
+        onUpdateUser={updateUser}
         onDeleteUser={deleteUser}
       />
       <CartDrawer
