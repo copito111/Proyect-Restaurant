@@ -14,6 +14,7 @@ import { useDishes } from './hooks/useDishes';
 import { useCart } from './hooks/useCart';
 import { useOrderHistory } from './hooks/useOrderHistory';
 import { useReservations } from './hooks/useReservations';
+import { useReviews } from './hooks/useReviews';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { PromoBannerStrip } from './components/PromoBannerStrip';
@@ -74,6 +75,7 @@ export default function App() {
     updateReservationStatus,
     deleteReservation,
   } = useReservations();
+  const { reviews, ratingsByDish, addReview } = useReviews();
 
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [requestedCategory, setRequestedCategory] = useState<{
@@ -289,6 +291,7 @@ export default function App() {
           <MasonryMenu
             dishes={dishes}
             cartQuantities={cartQuantities}
+            ratingsByDish={ratingsByDish}
             requestedCategory={requestedCategory}
             midBanner={
               <PromoBannerStrip
@@ -319,6 +322,11 @@ export default function App() {
       />
       <DishModal
         dish={selectedDish}
+        reviews={reviews}
+        ratingSummary={selectedDish ? ratingsByDish[selectedDish.id] : undefined}
+        defaultAuthorName={user?.name ?? ''}
+        isVerifiedUser={role !== 'visitante'}
+        onAddReview={addReview}
         onClose={() => setSelectedDish(null)}
         onAddWithNote={(dish, note, img, qty) => launchToCart(dish, note, img, qty)}
       />
@@ -416,6 +424,7 @@ export default function App() {
       />
       <OrdersModal
         open={ordersOpen}
+        brandName={brand.name}
         orders={visibleOrders}
         onClose={() => setOrdersOpen(false)}
         onReorder={handleReorder}

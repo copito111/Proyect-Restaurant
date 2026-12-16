@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clock, Flame, Minus, Plus, Wine, X } from 'lucide-react';
+import { Clock, Flame, MessageSquarePlus, Minus, Plus, Star, Wine, X } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
+import type { DishRatingSummary, DishReview } from '../hooks/useReviews';
 import { formatCop } from '../utils/menu';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface DishModalProps {
   readonly dish: Dish | null;
+  readonly reviews?: readonly DishReview[];
+  readonly ratingSummary?: DishRatingSummary;
+  readonly defaultAuthorName?: string;
+  readonly isVerifiedUser?: boolean;
+  readonly onAddReview?: (input: {
+    dishId: string;
+    authorName: string;
+    rating: number;
+    comment: string;
+    verified?: boolean;
+  }) => void;
   readonly onClose: () => void;
   readonly onAddWithNote: (
     dish: Dish,
@@ -16,9 +28,22 @@ interface DishModalProps {
   ) => void;
 }
 
-export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
+export function DishModal({
+  dish,
+  reviews = [],
+  ratingSummary,
+  defaultAuthorName = '',
+  isVerifiedUser = false,
+  onAddReview,
+  onClose,
+  onAddWithNote,
+}: DishModalProps) {
   const [note, setNote] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewAuthor, setReviewAuthor] = useState(defaultAuthorName);
+  const [reviewComment, setReviewComment] = useState('');
   const imgRef = useRef<HTMLImageElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -27,11 +52,29 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
   useEffect(() => {
     setNote('');
     setQuantity(1);
-  }, [dish?.id]);
+    setReviewFormOpen(false);
+    setReviewRating(5);
+    setReviewComment('');
+    if (defaultAuthorName) setReviewAuthor(defaultAuthorName);
+  }, [dish?.id, defaultAuthorName]);
 
-  useEffect(() => {
-    setNote('');
-  }, [dish?.id]);
+  const dishReviews = dish
+    ? reviews.filter((item) => item.dishId === dish.id)
+    : [];
+
+  const handleReviewSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!dish || !onAddReview || reviewComment.trim().length < 4) return;
+    onAddReview({
+      dishId: dish.id,
+      authorName: reviewAuthor.trim() || defaultAuthorName || 'Comensal invitado',
+      rating: reviewRating,
+      comment: reviewComment.trim(),
+      verified: isVerifiedUser,
+    });
+    setReviewComment('');
+    setReviewFormOpen(false);
+  };
 
   const handleSubmit = () => {
     if (!dish) return;
@@ -100,6 +143,15 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                     <Flame className="h-3.5 w-3.5 text-[#C97A16]" aria-hidden="true" />
                     {dish.calories} kcal
                   </span>
+                  {ratingSummary && ratingSummary.count > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#C97A16]/15 px-2.5 py-0.5 font-semibold text-[#141A16] tabular-nums">
+                      <Star
+                        className="h-3.5 w-3.5 fill-[#C97A16] text-[#C97A16]"
+                        aria-hidden="true"
+                      />
+                      {ratingSummary.average.toFixed(1)} ({ratingSummary.count})
+                    </span>
+                  )}
                 </div>
 
                 <h3
@@ -153,6 +205,107 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
                     className="mt-1.5 min-h-11 w-full rounded-xl border border-[#1B2620]/15 bg-white px-3.5 py-2.5 text-sm text-[#141A16] placeholder:text-[#5C665E] focus:border-[#C97A16]"
                   />
                 </div>
+
+                {/* Dish Reviews & Rating Section */}
+                {onAddReview && (
+                  <div className="mt-5 rounded-2xl border border-[#1B2620]/10 bg-white p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#141A16]">
+                        Opiniones de comensales ({dishReviews.length})
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="toggle-review-form"
+                        onClick={() => setReviewFormOpen((prev) => !prev)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#F2ECE0] px-2.5 py-1 text-[11px] font-semibold text-[#141A16] hover:bg-[#C97A16] cursor-pointer"
+                      >
+                        <MessageSquarePlus className="h-3 w-3" aria-hidden="true" />
+                        {reviewFormOpen ? 'Cancelar' : 'Calificar plato'}
+                      </button>
+                    </div>
+
+                    {reviewFormOpen && (
+                      <form
+                        onSubmit={handleReviewSubmit}
+                        data-testid="dish-review-form"
+                        className="mt-3 space-y-2.5 border-t border-[#1B2620]/10 pt-3"
+                      >
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setReviewRating(star)}
+                              aria-label={`Calificar con ${star} estrellas`}
+                              className="p-0.5 cursor-pointer"
+                            >
+                              <Star
+                                className={`h-5 w-5 ${
+                                  star <= reviewRating
+                                    ? 'fill-[#C97A16] text-[#C97A16]'
+                                    : 'text-[#C6BEB0]'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                          <span className="ml-1.5 text-xs font-semibold text-[#4A554D] tabular-nums">
+                            {reviewRating}.0 / 5
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={reviewAuthor}
+                          onChange={(e) => setReviewAuthor(e.target.value)}
+                          placeholder="Tu nombre"
+                          aria-label="Tu nombre para la reseña"
+                          className="h-9 w-full rounded-xl border border-[#1B2620]/15 bg-[#FAF8F3] px-3 text-xs text-[#141A16] focus:border-[#C97A16] focus:outline-none"
+                        />
+                        <textarea
+                          rows={2}
+                          required
+                          minLength={4}
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder="Cuéntanos qué te pareció este plato..."
+                          aria-label="Comentario de reseña"
+                          data-testid="dish-review-comment"
+                          className="w-full rounded-xl border border-[#1B2620]/15 bg-[#FAF8F3] px-3 py-2 text-xs text-[#141A16] focus:border-[#C97A16] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          data-testid="dish-review-submit"
+                          className="rounded-full bg-[#141A16] px-4 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
+                        >
+                          Publicar reseña
+                        </button>
+                      </form>
+                    )}
+
+                    {dishReviews.length > 0 && (
+                      <ul className="mt-2.5 max-h-32 space-y-2 overflow-y-auto border-t border-[#1B2620]/8 pt-2.5">
+                        {dishReviews.slice(0, 4).map((rev) => (
+                          <li key={rev.id} className="text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#141A16]">
+                                {rev.authorName}
+                                {rev.verified && (
+                                  <span className="ml-1.5 rounded-full bg-[#2F6B4F]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#2F6B4F]">
+                                    Verificado
+                                  </span>
+                                )}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 font-semibold text-[#A55F0A] tabular-nums">
+                                <Star className="h-3 w-3 fill-[#C97A16] text-[#C97A16]" />
+                                {rev.rating}.0
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[#4C564E]">{rev.comment}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#1B2620]/10 pt-4">

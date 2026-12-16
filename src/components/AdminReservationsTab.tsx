@@ -2,12 +2,14 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Download,
   MapPin,
   Trash2,
   Users,
   XCircle,
 } from 'lucide-react';
 import type { ReservationData, ReservationStatus } from '../types/restaurant';
+import { buildReservationsCsv, downloadCsvFile } from '../utils/receiptExport';
 
 interface AdminReservationsTabProps {
   readonly reservations: readonly ReservationData[];
@@ -37,7 +39,30 @@ export function AdminReservationsTab({
   }
 
   return (
-    <ul className="space-y-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#1B2620]/8 bg-white/80 p-3 shadow-xs">
+        <p className="text-xs text-[#5C665E]">
+          {reservations.length}{' '}
+          {reservations.length === 1
+            ? 'reserva registrada'
+            : 'reservas registradas'}
+        </p>
+        <button
+          type="button"
+          data-testid="admin-export-reservations-csv"
+          onClick={() =>
+            downloadCsvFile(
+              `brasa-olivo-reservas-${new Date().toISOString().slice(0, 10)}.csv`,
+              buildReservationsCsv(reservations),
+            )
+          }
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#1B2620]/15 bg-white px-3 text-xs font-semibold text-[#3C473F] transition-colors hover:border-[#C97A16] hover:text-[#141A16] cursor-pointer"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Exportar CSV
+        </button>
+      </div>
+      <ul className="space-y-3">
       {reservations.map((res) => {
         const status: ReservationStatus = res.status ?? 'pendiente';
         return (
@@ -144,6 +169,7 @@ export function AdminReservationsTab({
           </li>
         );
       })}
-    </ul>
+      </ul>
+    </div>
   );
 }
