@@ -10,11 +10,13 @@ import type {
 import { DISH_CATEGORIES } from '../data/dishes';
 import { filterDishes, getCategoryCounts, sortDishes } from '../utils/menu';
 import { useFavorites } from '../hooks/useFavorites';
+import type { DishRatingSummary } from '../hooks/useReviews';
 import { DishCard } from './DishCard';
 
 interface MasonryMenuProps {
   readonly dishes: readonly Dish[];
   readonly cartQuantities?: Readonly<Record<string, number>>;
+  readonly ratingsByDish?: Readonly<Record<string, DishRatingSummary>>;
   readonly requestedCategory?: { readonly category: DishCategory; readonly tick: number } | null;
   readonly midBanner?: ReactNode;
   readonly onInspectDish: (dish: Dish) => void;
@@ -39,6 +41,7 @@ const SORT_OPTIONS: readonly { value: MenuSortOption; label: string }[] = [
 export function MasonryMenu({
   dishes,
   cartQuantities = {},
+  ratingsByDish = {},
   requestedCategory = null,
   midBanner,
   onInspectDish,
@@ -300,6 +303,7 @@ export function MasonryMenu({
                       key={dish.id}
                       dish={dish}
                       quantityInCart={cartQuantities[dish.id] ?? 0}
+                      ratingSummary={ratingsByDish[dish.id]}
                       isFavorite={isFavorite(dish.id)}
                       onToggleFavorite={toggleFavorite}
                       onInspect={onInspectDish}

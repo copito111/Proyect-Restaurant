@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Check,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Copy,
   Flame,
+  Printer,
   Receipt,
   RotateCcw,
   Trash2,
@@ -13,9 +16,14 @@ import {
 import type { CartItem, KitchenStatus, SubmittedOrder } from '../types/restaurant';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { formatCop } from '../utils/menu';
+import {
+  buildOrderShareSummary,
+  printOrderReceipt,
+} from '../utils/receiptExport';
 
 interface OrdersModalProps {
   readonly open: boolean;
+  readonly brandName?: string;
   readonly orders: readonly SubmittedOrder[];
   readonly onClose: () => void;
   readonly onReorder?: (items: readonly CartItem[]) => void;
@@ -46,13 +54,34 @@ const KITCHEN_STEPS: readonly {
 
 export function OrdersModal({
   open,
+  brandName = 'Brasa & Olivo',
   orders,
   onClose,
   onReorder,
   onClearHistory,
 }: OrdersModalProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopySummary = (order: SubmittedOrder) => {
+    const summary = buildOrderShareSummary(order, brandName);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(summary).catch(() => {});
+    }
+    setCopiedCode(order.code);
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedCode((prev) => (prev === order.code ? null : prev));
+    }, 2000);
+  };
 
   const handleClose = () => {
     setConfirmClear(false);
@@ -251,19 +280,48 @@ export function OrdersModal({
                               ? ` · Domicilio: ${formatCop(order.deliveryFee)}`
                               : ''}
                           </span>
-                          {onReorder && (
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                onReorder(order.items);
-                                handleClose();
-                              }}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#F2ECE0] px-3 py-1 font-semibold text-[#141A16] transition-colors hover:bg-[#C97A16] cursor-pointer"
+                              data-testid={`order-receipt-${order.code}`}
+                              onClick={() => printOrderReceipt(order, brandName)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#1B2620]/15 bg-white px-2.5 py-1 font-semibold text-[#141A16] transition-colors hover:border-[#C97A16] cursor-pointer"
                             >
-                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                              Volver a pedir
+                              <Printer className="h-3 w-3" aria-hidden="true" />
+                              Comprobante
                             </button>
-                          )}
+                            <button
+                              type="button"
+                              data-testid={`order-share-${order.code}`}
+                              onClick={() => handleCopySummary(order)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#1B2620]/15 bg-white px-2.5 py-1 font-semibold text-[#141A16] transition-colors hover:border-[#C97A16] cursor-pointer"
+                            >
+                              {copiedCode === order.code ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#2F6B4F]" aria-hidden="true" />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" aria-hidden="true" />
+                                  Resumen
+                                </>
+                              )}
+                            </button>
+                            {onReorder && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onReorder(order.items);
+                                  handleClose();
+                                }}
+                                className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#F2ECE0] px-3 py-1 font-semibold text-[#141A16] transition-colors hover:bg-[#C97A16] cursor-pointer"
+                              >
+                                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                                Volver a pedir
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {/* Read-only Kitchen Progress Timeline */}

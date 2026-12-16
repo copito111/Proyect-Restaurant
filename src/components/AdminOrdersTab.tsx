@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Download,
   Flame,
   Pencil,
   Plus,
@@ -17,6 +18,7 @@ import type {
 } from '../types/restaurant';
 import type { OrderUpdatePatch } from '../hooks/useOrderHistory';
 import { formatCop } from '../utils/menu';
+import { buildOrdersCsv, downloadCsvFile } from '../utils/receiptExport';
 
 interface AdminOrdersTabProps {
   readonly orders: readonly SubmittedOrder[];
@@ -136,15 +138,33 @@ export function AdminOrdersTab({
           ))}
         </div>
 
-        <button
-          type="button"
-          data-testid="admin-new-order-toggle"
-          onClick={() => setCreating((prev) => !prev)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141A16] px-4 text-xs font-semibold text-[#FAF8F3] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {creating ? 'Cancelar comanda' : 'Nueva comanda manual'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {orders.length > 0 && (
+            <button
+              type="button"
+              data-testid="admin-export-orders-csv"
+              onClick={() =>
+                downloadCsvFile(
+                  `brasa-olivo-pedidos-${new Date().toISOString().slice(0, 10)}.csv`,
+                  buildOrdersCsv(visibleOrders),
+                )
+              }
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#1B2620]/15 bg-white px-3 text-xs font-semibold text-[#3C473F] transition-colors hover:border-[#C97A16] hover:text-[#141A16] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exportar CSV
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="admin-new-order-toggle"
+            onClick={() => setCreating((prev) => !prev)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#141A16] px-4 text-xs font-semibold text-[#FAF8F3] shadow-xs transition-[background-color,color,transform] duration-150 hover:bg-[#C97A16] hover:text-[#141A16] active:scale-[0.98] cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {creating ? 'Cancelar comanda' : 'Nueva comanda manual'}
+          </button>
+        </div>
       </div>
 
       {/* Create manual order form */}

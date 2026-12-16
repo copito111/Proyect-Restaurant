@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, Eye, Heart, Plus, Sparkles } from 'lucide-react';
+import { Clock, Eye, Heart, Plus, Sparkles, Star } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
+import type { DishRatingSummary } from '../hooks/useReviews';
 import { formatCop } from '../utils/menu';
 
 interface DishCardProps {
   readonly dish: Dish;
   readonly quantityInCart?: number;
+  readonly ratingSummary?: DishRatingSummary;
   readonly isFavorite?: boolean;
   readonly onToggleFavorite?: (dishId: string) => void;
   readonly onInspect: (dish: Dish) => void;
@@ -23,6 +25,7 @@ function supportsFineHover(): boolean {
 export function DishCard({
   dish,
   quantityInCart = 0,
+  ratingSummary,
   isFavorite = false,
   onToggleFavorite,
   onInspect,
@@ -163,12 +166,29 @@ export function DishCard({
           </p>
         </button>
 
-        {/* Always-visible prep time & ingredients summary for touch/keyboard users */}
+        {/* Always-visible prep time, rating & ingredients summary for touch/keyboard users */}
         <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[#5C665E]">
-          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-[#3C473F] tabular-nums">
-            <Clock className="h-3.5 w-3.5 text-[#C97A16]" aria-hidden="true" />
-            {dish.prepMinutes} min
-          </span>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="inline-flex items-center gap-1 font-medium text-[#3C473F] tabular-nums">
+              <Clock className="h-3.5 w-3.5 text-[#C97A16]" aria-hidden="true" />
+              {dish.prepMinutes} min
+            </span>
+            {ratingSummary && ratingSummary.count > 0 && (
+              <span
+                data-testid={`dish-rating-${dish.id}`}
+                className="inline-flex items-center gap-1 font-semibold text-[#141A16] tabular-nums"
+              >
+                <Star
+                  className="h-3.5 w-3.5 fill-[#C97A16] text-[#C97A16]"
+                  aria-hidden="true"
+                />
+                {ratingSummary.average.toFixed(1)}
+                <span className="font-normal text-[#5C665E]">
+                  ({ratingSummary.count})
+                </span>
+              </span>
+            )}
+          </div>
           <span className="truncate text-[#5C665E]">
             {dish.ingredients.slice(0, 3).join(' · ')}
           </span>

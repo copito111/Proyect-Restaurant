@@ -30,6 +30,12 @@ import {
   validateImageFile,
   validateImageUrl,
 } from '../utils/imageUpload';
+import {
+  buildOrderReceiptHtml,
+  buildOrdersCsv,
+  buildOrderShareSummary,
+  buildReservationsCsv,
+} from '../utils/receiptExport';
 import type { SubmittedOrder, UserAccount } from '../types/restaurant';
 
 const BASE_ORDER: SubmittedOrder = {
@@ -525,5 +531,53 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Eliminar reserva RES-/i }));
     expect(screen.getByText('Aún no hay reservas registradas')).toBeInTheDocument();
+  });
+
+  it('displays dish ratings, lets users post a review in DishModal, and generates safe CSV & receipt exports', () => {
+    const csvOrders = buildOrdersCsv([BASE_ORDER]);
+    expect(csvOrders).toContain('BO-7711');
+    expect(csvOrders).toContain('Laura Cliente');
+
+    const csvReservations = buildReservationsCsv([
+      {
+        code: 'RES-8801',
+        guestName: 'Ana, "VIP"',
+        date: '2026-12-22',
+        time: '20:00',
+        guests: 4,
+        zone: 'Terraza olivo',
+        occasion: 'Aniversario',
+        status: 'confirmada',
+      },
+    ]);
+    expect(csvReservations).toContain('"Ana, ""VIP"""');
+
+    const summary = buildOrderShareSummary(BASE_ORDER, 'Brasa & Olivo');
+    expect(summary).toContain('Comprobante BO-7711');
+
+    const receiptHtml = buildOrderReceiptHtml(
+      { ...BASE_ORDER, customerName: '<script>alert(1)</script>' },
+      'Brasa & Olivo',
+    );
+    expect(receiptHtml).not.toContain('<script>');
+    expect(receiptHtml).toContain('&lt;script&gt;');
+
+    render(<App />);
+
+    expect(screen.getByTestId('dish-rating-picanha-brasa')).toBeInTheDocument();
+
+    // Open Picanha DishModal and post a new verified review
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ver detalle de Picanha madurada a la brasa' }),
+    );
+    fireEvent.click(screen.getByTestId('toggle-review-form'));
+    fireEvent.change(screen.getByTestId('dish-review-comment'), {
+      target: { value: 'Excelente punto de cocción y chimichurri muy fresco.' },
+    });
+    fireEvent.click(screen.getByTestId('dish-review-submit'));
+
+    expect(
+      screen.getByText('Excelente punto de cocción y chimichurri muy fresco.'),
+    ).toBeInTheDocument();
   });
 });
