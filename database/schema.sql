@@ -99,17 +99,25 @@ CREATE TRIGGER trg_orders_updated_at
   BEFORE UPDATE ON orders
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- 5. Table Reservations
+-- 5. Table Reservations (CRUD)
 CREATE TABLE IF NOT EXISTS reservations (
   code             VARCHAR(32) PRIMARY KEY,
   guest_name       VARCHAR(120) NOT NULL,
+  guest_email      VARCHAR(160),
   reservation_date DATE NOT NULL,
   reservation_time VARCHAR(20) NOT NULL,
   guests           INTEGER NOT NULL CHECK (guests BETWEEN 1 AND 20),
   zone             VARCHAR(60) NOT NULL,
   occasion         VARCHAR(140) NOT NULL DEFAULT '',
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  status           VARCHAR(20) NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente', 'confirmada', 'cancelada')),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+DROP TRIGGER IF EXISTS trg_reservations_updated_at ON reservations;
+CREATE TRIGGER trg_reservations_updated_at
+  BEFORE UPDATE ON reservations
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- 6. Brand Identity (Singleton Row)
 CREATE TABLE IF NOT EXISTS brand_settings (

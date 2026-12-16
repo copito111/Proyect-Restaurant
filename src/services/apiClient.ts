@@ -213,11 +213,35 @@ export function apiDeleteOrder(code: string) {
 }
 
 // --- Reservations ---
+export function apiFetchReservations() {
+  return apiRequest<ReservationData[]>('/api/reservations');
+}
+
 export function apiCreateReservation(reservation: ReservationData) {
   return apiRequest<ReservationData>('/api/reservations', {
     method: 'POST',
     body: JSON.stringify(reservation),
   });
+}
+
+export function apiUpdateReservation(
+  code: string,
+  patch: { status?: ReservationData['status']; occasion?: string },
+) {
+  return apiRequest<ReservationData>(
+    `/api/reservations/${encodeURIComponent(code)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    },
+  );
+}
+
+export function apiDeleteReservation(code: string) {
+  return apiRequest<{ code: string }>(
+    `/api/reservations/${encodeURIComponent(code)}`,
+    { method: 'DELETE' },
+  );
 }
 
 // --- Brand & Banners ---

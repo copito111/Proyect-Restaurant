@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, Users, X } from 'lucide-react';
 import type { ReservationData } from '../types/restaurant';
@@ -6,7 +6,10 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface ReservationModalProps {
   readonly open: boolean;
+  readonly defaultGuestName?: string;
+  readonly guestEmail?: string;
   readonly onClose: () => void;
+  readonly onReservationCreated?: (reservation: ReservationData) => void;
 }
 
 const TIME_SLOTS = ['12:30', '13:30', '19:00', '20:00', '21:00', '21:30'] as const;
@@ -20,8 +23,14 @@ function getTodayIso(): string {
   return new Date().toISOString().split('T')[0];
 }
 
-export function ReservationModal({ open, onClose }: ReservationModalProps) {
-  const [guestName, setGuestName] = useState('');
+export function ReservationModal({
+  open,
+  defaultGuestName = '',
+  guestEmail,
+  onClose,
+  onReservationCreated,
+}: ReservationModalProps) {
+  const [guestName, setGuestName] = useState(defaultGuestName);
   const [date, setDate] = useState(getTodayIso);
   const [time, setTime] = useState<string>('20:00');
   const [guests, setGuests] = useState<number>(2);
@@ -29,18 +38,27 @@ export function ReservationModal({ open, onClose }: ReservationModalProps) {
   const [occasion, setOccasion] = useState('');
   const [confirmed, setConfirmed] = useState<ReservationData | null>(null);
 
+  useEffect(() => {
+    if (open && defaultGuestName && !guestName.trim()) {
+      setGuestName(defaultGuestName);
+    }
+  }, [open, defaultGuestName, guestName]);
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const reservation: ReservationData = {
       code: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
-      guestName: guestName.trim() || 'Invitado',
+      guestName: guestName.trim() || defaultGuestName || 'Invitado',
+      ...(guestEmail ? { guestEmail } : {}),
       date,
       time,
       guests,
       zone,
       occasion: occasion.trim(),
+      status: 'pendiente',
     };
     setConfirmed(reservation);
+    onReservationCreated?.(reservation);
   };
 
   const handleClose = useCallback(() => {

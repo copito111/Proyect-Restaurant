@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, Flame, Plus, Wine, X } from 'lucide-react';
 import type { Dish } from '../types/restaurant';
@@ -20,6 +20,10 @@ export function DishModal({ dish, onClose, onAddWithNote }: DishModalProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEscapeKey(Boolean(dish), onClose);
+
+  useEffect(() => {
+    setNote('');
+  }, [dish?.id]);
 
   const handleSubmit = () => {
     if (!dish) return;

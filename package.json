@@ -1,9 +1,9 @@
 {
   "name": "proyect-restaurant",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "type": "module",
-  "description": "Brasa & Olivo — Experiencia gastronómica interactiva con menú Masonry animado, fotografías originales, animación fly-to-cart y gestión de reservas.",
+  "description": "Brasa & Olivo — Plataforma gastronómica full-stack con React 19, TypeScript, Express, PostgreSQL, roles con Consola Admin CRUD, chatbot concierge y animaciones interactivas.",
   "scripts": {
     "dev": "vite",
     "dev:api": "node --env-file-if-exists=.env server/index.js",
