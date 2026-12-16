@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DISHES } from '../data/dishes';
 import type { Dish, DishInput } from '../types/restaurant';
+import {
+  apiCreateDish,
+  apiDeleteDish,
+  apiFetchDishes,
+  apiUpdateDish,
+  checkPostgresApiReady,
+  isPostgresApiActive,
+} from '../services/apiClient';
 
 const DISHES_STORAGE_KEY = 'brasa-olivo.dishes.v1';
 
@@ -100,6 +108,20 @@ export function useDishes() {
     }
   }, [dishes]);
 
+  useEffect(() => {
+    let active = true;
+    void checkPostgresApiReady().then(async (ready) => {
+      if (!ready || !active) return;
+      const res = await apiFetchDishes();
+      if (active && res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        setDishes(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const createDish = useCallback((input: DishInput): Dish => {
     let createdDish: Dish | null = null;
     setDishes((prev) => {
@@ -107,15 +129,24 @@ export function useDishes() {
       createdDish = result.created;
       return result.dishes;
     });
+    if (createdDish && isPostgresApiActive()) {
+      void apiCreateDish(createdDish);
+    }
     return createdDish!;
   }, []);
 
   const updateDish = useCallback((dishId: string, input: DishInput) => {
     setDishes((prev) => updateDishEntry(prev, dishId, input));
+    if (isPostgresApiActive()) {
+      void apiUpdateDish(dishId, input);
+    }
   }, []);
 
   const deleteDish = useCallback((dishId: string) => {
     setDishes((prev) => deleteDishEntry(prev, dishId));
+    if (isPostgresApiActive()) {
+      void apiDeleteDish(dishId);
+    }
   }, []);
 
   const resetCatalog = useCallback(() => {
