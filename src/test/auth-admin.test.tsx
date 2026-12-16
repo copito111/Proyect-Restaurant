@@ -403,4 +403,70 @@ describe('Side menu, Auth roles and Admin CRUD UI flow', () => {
       screen.getAllByText('Festival del Pulpo a la Parrilla').length,
     ).toBeGreaterThanOrEqual(2);
   });
+
+  it('recovers and resets a client password end-to-end and logs back in with the new password', async () => {
+    render(<App />);
+
+    // Open Login -> Forgot password
+    fireEvent.click(screen.getByTestId('navbar-auth-button'));
+    fireEvent.click(screen.getByTestId('forgot-password-button'));
+    expect(screen.getByTestId('password-recovery-view')).toBeInTheDocument();
+
+    // Request verification code for demo client
+    fireEvent.change(screen.getByTestId('recovery-email-input'), {
+      target: { value: DEMO_ACCOUNTS.cliente.email },
+    });
+    fireEvent.click(screen.getByTestId('recovery-request-button'));
+    expect(screen.getByTestId('recovery-demo-code')).toBeInTheDocument();
+
+    // Autofill generated 6-digit code & set a brand-new strong password
+    const newSecret = ['NuevaClave', '2026!'].join('');
+    fireEvent.click(screen.getByTestId('recovery-autofill-code'));
+    fireEvent.change(screen.getByTestId('recovery-new-password-input'), {
+      target: { value: newSecret },
+    });
+    fireEvent.change(screen.getByTestId('recovery-confirm-password-input'), {
+      target: { value: newSecret },
+    });
+    fireEvent.click(screen.getByTestId('recovery-confirm-button'));
+
+    // Back in Login with green notice -> sign in with the NEW password
+    expect(screen.getByTestId('auth-success-notice')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: newSecret },
+    });
+    fireEvent.click(screen.getByTestId('auth-submit-button'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('auth-modal')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('side-menu-button'));
+    expect(screen.getByTestId('active-role-badge')).toHaveTextContent('Cliente');
+  });
+
+  it('opens ConciergeChatbot, recommends live dishes, adds a dish to cart, and guides recovery', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId('chatbot-toggle-button'));
+    expect(screen.getByTestId('chatbot-panel')).toBeInTheDocument();
+
+    // Ask for dessert recommendations and add Volcán de cacao directly from chat
+    fireEvent.change(screen.getByTestId('chatbot-input'), {
+      target: { value: 'Recomiéndame un postre de cacao' },
+    });
+    fireEvent.click(screen.getByTestId('chatbot-send-button'));
+
+    const addFromChatBtn = screen.getByTestId('chatbot-add-volcan-cacao');
+    fireEvent.click(addFromChatBtn);
+    expect(screen.getByTestId('cart-button')).toHaveTextContent('1');
+
+    // Ask about password recovery and trigger action to open recovery view
+    fireEvent.change(screen.getByTestId('chatbot-input'), {
+      target: { value: 'Olvidé mi contraseña' },
+    });
+    fireEvent.click(screen.getByTestId('chatbot-send-button'));
+    fireEvent.click(screen.getByTestId('chatbot-action-open-recovery'));
+    expect(screen.getByTestId('password-recovery-view')).toBeInTheDocument();
+  });
 });

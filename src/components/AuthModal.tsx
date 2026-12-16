@@ -18,9 +18,14 @@ import {
 } from 'lucide-react';
 import type { AccountRole, BrandSettings } from '../types/restaurant';
 import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
-import { DEMO_ACCOUNTS, type AuthActionResult } from '../hooks/useAuth';
+import {
+  DEMO_ACCOUNTS,
+  type AuthActionResult,
+  type PasswordResetRequestResult,
+} from '../hooks/useAuth';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { BrandLogo } from './BrandLogo';
+import { PasswordRecoveryView } from './PasswordRecoveryView';
 import {
   evaluatePasswordStrength,
   validateEmailField,
@@ -32,7 +37,7 @@ import {
 interface AuthModalProps {
   readonly open: boolean;
   readonly brand?: BrandSettings;
-  readonly initialMode: 'login' | 'register';
+  readonly initialMode: 'login' | 'register' | 'recovery';
   readonly onClose: () => void;
   readonly onLogin: (
     email: string,
@@ -45,6 +50,12 @@ interface AuthModalProps {
     password: string;
   }) => AuthActionResult;
   readonly onLoginDemo: (role: AccountRole) => AuthActionResult;
+  readonly onRequestPasswordReset: (email: string) => PasswordResetRequestResult;
+  readonly onConfirmPasswordReset: (
+    email: string,
+    code: string,
+    newPassword: string,
+  ) => AuthActionResult;
 }
 
 type FieldName = 'name' | 'email' | 'password' | 'confirmPassword' | 'acceptTerms';
@@ -67,8 +78,10 @@ export function AuthModal({
   onLogin,
   onRegister,
   onLoginDemo,
+  onRequestPasswordReset,
+  onConfirmPasswordReset,
 }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'recovery'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -81,10 +94,9 @@ export function AuthModal({
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
-  const [recoveryOpen, setRecoveryOpen] = useState(false);
-  const [recoverySent, setRecoverySent] = useState(false);
 
   useEscapeKey(open, onClose);
 
@@ -92,10 +104,9 @@ export function AuthModal({
     if (open) {
       setMode(initialMode);
       setServerError(null);
+      setSuccessNotice(null);
       setSubmitted(false);
       setTouched({});
-      setRecoveryOpen(false);
-      setRecoverySent(false);
     }
   }, [open, initialMode]);
 
@@ -160,17 +171,15 @@ export function AuthModal({
     setTouched({});
     setSubmitted(false);
     setServerError(null);
-    setRecoveryOpen(false);
-    setRecoverySent(false);
+    setSuccessNotice(null);
   };
 
-  const switchMode = (nextMode: 'login' | 'register') => {
+  const switchMode = (nextMode: 'login' | 'register' | 'recovery') => {
     setMode(nextMode);
     setSubmitted(false);
     setTouched({});
     setServerError(null);
-    setRecoveryOpen(false);
-    setRecoverySent(false);
+    if (nextMode !== 'login') setSuccessNotice(null);
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -237,15 +246,18 @@ export function AuthModal({
     onClose();
   };
 
-  const handleRecovery = () => {
-    const emailErr = validateEmailField(email);
-    if (emailErr) {
-      markTouched('email');
-      setServerError('Escribe tu correo válido arriba para enviarte el enlace de recuperación.');
-      return;
-    }
+  const handlePasswordResetSuccess = (recoveredEmail: string) => {
+    setEmail(recoveredEmail);
+    setPassword('');
+    setFailedAttempts(0);
+    setLockSecondsLeft(0);
     setServerError(null);
-    setRecoverySent(true);
+    setSubmitted(false);
+    setTouched({});
+    setSuccessNotice(
+      '¡Contraseña actualizada! Inicia sesión ahora con tu nueva clave.',
+    );
+    setMode('login');
   };
 
   const nameError = showError('name');
@@ -380,59 +392,80 @@ export function AuthModal({
                 </button>
               </div>
 
-              {/* Segmented Switcher */}
-              <div className="mt-4 grid grid-cols-2 rounded-2xl bg-[#EFE9DC] p-1.5 ring-1 ring-[#1B2620]/6">
-                <button
-                  type="button"
-                  data-testid="auth-tab-login"
-                  onClick={() => switchMode('login')}
-                  className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    mode === 'login'
-                      ? 'text-[#FAF8F3]'
-                      : 'text-[#4C574F] hover:text-[#141A16]'
-                  }`}
-                >
-                  {mode === 'login' && (
-                    <motion.span
-                      layoutId="auth-mode-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
-                    />
-                  )}
-                  Iniciar sesión
-                </button>
-                <button
-                  type="button"
-                  data-testid="auth-tab-register"
-                  onClick={() => switchMode('register')}
-                  className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                    mode === 'register'
-                      ? 'text-[#FAF8F3]'
-                      : 'text-[#4C574F] hover:text-[#141A16]'
-                  }`}
-                >
-                  {mode === 'register' && (
-                    <motion.span
-                      layoutId="auth-mode-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
-                    />
-                  )}
-                  Crear cuenta
-                </button>
-              </div>
+              {/* Segmented Switcher or Password Recovery View */}
+              {mode === 'recovery' ? (
+                <PasswordRecoveryView
+                  initialEmail={email}
+                  onRequestReset={onRequestPasswordReset}
+                  onConfirmReset={onConfirmPasswordReset}
+                  onBackToLogin={() => switchMode('login')}
+                  onResetSuccess={handlePasswordResetSuccess}
+                />
+              ) : (
+                <>
+                  <div className="mt-4 grid grid-cols-2 rounded-2xl bg-[#EFE9DC] p-1.5 ring-1 ring-[#1B2620]/6">
+                    <button
+                      type="button"
+                      data-testid="auth-tab-login"
+                      onClick={() => switchMode('login')}
+                      className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        mode === 'login'
+                          ? 'text-[#FAF8F3]'
+                          : 'text-[#4C574F] hover:text-[#141A16]'
+                      }`}
+                    >
+                      {mode === 'login' && (
+                        <motion.span
+                          layoutId="auth-mode-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
+                        />
+                      )}
+                      Iniciar sesión
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="auth-tab-register"
+                      onClick={() => switchMode('register')}
+                      className={`relative z-10 rounded-xl py-2.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        mode === 'register'
+                          ? 'text-[#FAF8F3]'
+                          : 'text-[#4C574F] hover:text-[#141A16]'
+                      }`}
+                    >
+                      {mode === 'register' && (
+                        <motion.span
+                          layoutId="auth-mode-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 -z-10 rounded-xl bg-[#141A16] shadow-sm"
+                        />
+                      )}
+                      Crear cuenta
+                    </button>
+                  </div>
 
-              {/* Heading */}
-              <div className="mt-5">
-                <h3 className="font-display text-2xl font-semibold tracking-tight text-[#141A16] [text-wrap:balance]">
-                  {mode === 'login' ? 'Inicia sesión en tu cuenta' : 'Regístrate como cliente'}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#5C665E]">
-                  {mode === 'login'
-                    ? 'Ingresa con tu correo registrado como Cliente o Administrador.'
-                    : 'Completa tus datos con una contraseña segura para empezar.'}
-                </p>
-              </div>
+                  {/* Heading */}
+                  <div className="mt-5">
+                    <h3 className="font-display text-2xl font-semibold tracking-tight text-[#141A16] [text-wrap:balance]">
+                      {mode === 'login' ? 'Inicia sesión en tu cuenta' : 'Regístrate como cliente'}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#5C665E]">
+                      {mode === 'login'
+                        ? 'Ingresa con tu correo registrado como Cliente o Administrador.'
+                        : 'Completa tus datos con una contraseña segura para empezar.'}
+                    </p>
+                  </div>
+
+                  {successNotice && (
+                    <div
+                      role="status"
+                      data-testid="auth-success-notice"
+                      className="mt-4 flex items-center gap-2 rounded-xl border border-[#2F6B4F]/30 bg-[#2F6B4F]/10 px-3.5 py-2.5 text-xs font-semibold text-[#2F6B4F]"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{successNotice}</span>
+                    </div>
+                  )}
 
               {/* Form */}
               <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
@@ -714,50 +747,24 @@ export function AuthModal({
 
                 {/* Login options: Remember me + Forgot password */}
                 {mode === 'login' && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <label className="inline-flex items-center gap-2 font-medium text-[#3C473F] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={rememberMe}
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          className="h-4 w-4 rounded border-[#1B2620]/25 accent-[#141A16] cursor-pointer"
-                        />
-                        Recordar mi sesión
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRecoveryOpen((prev) => !prev);
-                          setRecoverySent(false);
-                        }}
-                        className="font-semibold text-[#A55F0A] transition-colors hover:text-[#141A16] cursor-pointer"
-                      >
-                        ¿Olvidaste tu contraseña?
-                      </button>
-                    </div>
-
-                    {recoveryOpen && (
-                      <div className="rounded-xl border border-[#C97A16]/30 bg-[#F4EFE4] p-3 text-xs text-[#3C473F]">
-                        {recoverySent ? (
-                          <p className="flex items-center gap-2 font-medium text-[#2F6B4F]">
-                            <CheckCircle2 className="h-4 w-4 shrink-0" />
-                            Si <strong>{email}</strong> está registrado, enviamos instrucciones de recuperación.
-                          </p>
-                        ) : (
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span>Te enviaremos un enlace temporal al correo ingresado arriba.</span>
-                            <button
-                              type="button"
-                              onClick={handleRecovery}
-                              className="rounded-full bg-[#141A16] px-3 py-1 font-semibold text-[#FAF8F3] hover:bg-[#C97A16] hover:text-[#141A16] cursor-pointer"
-                            >
-                              Enviar enlace
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <label className="inline-flex items-center gap-2 font-medium text-[#3C473F] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-4 w-4 rounded border-[#1B2620]/25 accent-[#141A16] cursor-pointer"
+                      />
+                      Recordar mi sesión
+                    </label>
+                    <button
+                      type="button"
+                      data-testid="forgot-password-button"
+                      onClick={() => switchMode('recovery')}
+                      className="font-semibold text-[#A55F0A] transition-colors hover:text-[#141A16] cursor-pointer"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
                   </div>
                 )}
 
@@ -874,6 +881,8 @@ export function AuthModal({
                   </button>
                 </div>
               </div>
+                </>
+              )}
             </div>
           </motion.div>
         </motion.div>

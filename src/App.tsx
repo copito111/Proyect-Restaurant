@@ -25,8 +25,10 @@ import { OrdersModal } from './components/OrdersModal';
 import { SideMenuDrawer } from './components/SideMenuDrawer';
 import { AuthModal } from './components/AuthModal';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
+import { ConciergeChatbot } from './components/ConciergeChatbot';
 import { CartToast } from './components/CartToast';
 import { MobileCartBar } from './components/MobileCartBar';
+import type { ChatActionId } from './utils/chatbotEngine';
 
 export default function App() {
   const {
@@ -40,6 +42,8 @@ export default function App() {
     createUser,
     updateUser,
     deleteUser,
+    requestPasswordReset,
+    confirmPasswordReset,
   } = useAuth();
   const { brand, updateBrand, resetBrand } = useBrandSettings();
   const {
@@ -69,7 +73,7 @@ export default function App() {
   } | null>(null);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'recovery'>('login');
   const [adminOpen, setAdminOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [reservationOpen, setReservationOpen] = useState(false);
@@ -120,10 +124,44 @@ export default function App() {
     }, 2600);
   }, []);
 
-  const openAuthModal = useCallback((mode: 'login' | 'register') => {
+  const openAuthModal = useCallback((mode: 'login' | 'register' | 'recovery') => {
     setAuthMode(mode);
     setAuthOpen(true);
   }, []);
+
+  const handleChatAction = useCallback(
+    (actionId: ChatActionId) => {
+      switch (actionId) {
+        case 'open-cart':
+          setCartOpen(true);
+          break;
+        case 'open-orders':
+          setOrdersOpen(true);
+          break;
+        case 'open-reservation':
+          setReservationOpen(true);
+          break;
+        case 'open-login':
+          openAuthModal('login');
+          break;
+        case 'open-register':
+          openAuthModal('register');
+          break;
+        case 'open-recovery':
+          openAuthModal('recovery');
+          break;
+        case 'open-admin':
+          if (role === 'admin') setAdminOpen(true);
+          break;
+        case 'scroll-menu': {
+          const target = document.querySelector('#carta');
+          if (target) target.scrollIntoView({ behavior: 'smooth' });
+          break;
+        }
+      }
+    },
+    [openAuthModal, role],
+  );
 
   const handleBannerAction = useCallback((banner: PromoBanner) => {
     if (banner.actionType === 'open-reservation') {
@@ -277,6 +315,8 @@ export default function App() {
         onLogin={login}
         onRegister={register}
         onLoginDemo={loginAsDemo}
+        onRequestPasswordReset={requestPasswordReset}
+        onConfirmPasswordReset={confirmPasswordReset}
       />
       <AdminDashboardModal
         open={adminOpen && role === 'admin'}
@@ -328,6 +368,17 @@ export default function App() {
         orders={visibleOrders}
         onClose={() => setOrdersOpen(false)}
         onUpdateStatus={updateStatus}
+      />
+      <ConciergeChatbot
+        brand={brand}
+        role={role}
+        user={user}
+        dishes={dishes}
+        banners={banners}
+        orders={visibleOrders}
+        cartCount={totalItems}
+        onQuickAddDish={(dish) => launchToCart(dish, '', null)}
+        onAction={handleChatAction}
       />
     </div>
   );
