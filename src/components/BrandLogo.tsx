@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Flame } from 'lucide-react';
 import type { BrandSettings } from '../types/restaurant';
-import { DEFAULT_BRAND_SETTINGS } from '../hooks/useBrandSettings';
 
 interface BrandLogoProps {
   readonly brand: BrandSettings;
@@ -23,7 +22,7 @@ export function BrandLogo({ brand, size = 'md', className = '' }: BrandLogoProps
   }, [brand.logoUrl]);
 
   const shapeClass = brand.logoShape === 'rounded' ? 'rounded-xl' : 'rounded-full';
-  const isDefaultSeal = brand.logoUrl === DEFAULT_BRAND_SETTINGS.logoUrl;
+  const isRasterSeal = brand.logoUrl === '/brand/brasa-olivo-logo.jpg';
 
   return (
     <span
@@ -35,7 +34,7 @@ export function BrandLogo({ brand, size = 'md', className = '' }: BrandLogoProps
           src={brand.logoUrl}
           alt={`Logotipo de ${brand.name}`}
           onError={() => setFailed(true)}
-          className={`h-full w-full object-cover ${isDefaultSeal ? 'scale-[1.35]' : ''}`}
+          className={`h-full w-full object-cover ${isRasterSeal ? 'scale-[1.35]' : ''}`}
         />
       ) : (
         <Flame className="h-5 w-5 text-[#E5A243]" />

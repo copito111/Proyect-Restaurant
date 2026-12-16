@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="Isotipo Brasa &amp; Olivo">
+  <!-- Sello circular base -->
+  <circle cx="60" cy="60" r="58" fill="#141A16" />
+  <circle cx="60" cy="60" r="53" stroke="#C97A16" stroke-width="2" stroke-opacity="0.85" />
+  <circle cx="60" cy="60" r="49" stroke="#FAF8F3" stroke-width="0.75" stroke-opacity="0.16" />
+
+  <!-- Llama escultórica de roble vivo -->
+  <path
+    d="M60.5 22C60.5 22 77 36.2 77 53.4C77 63.4 70.1 71.2 60.4 71.8C50.7 71.2 43.5 63.5 43.5 53.8C43.5 46.1 47.4 39.2 52.3 33.8C52.7 40.1 56.1 43.4 58.6 44.6C57.3 37.3 58.3 29.2 60.5 22Z"
+    fill="#C97A16"
+  />
+  <!-- Núcleo cálido de la brasa -->
+  <path
+    d="M60.2 42.5C60.2 42.5 69.2 50.6 69.2 59.4C69.2 65.1 65.2 69.4 60 69.4C54.8 69.4 50.8 65.1 50.8 59.4C50.8 54.6 54.2 48.6 60.2 42.5Z"
+    fill="#E5A243"
+  />
+  <!-- Chispa central luminosa -->
+  <path
+    d="M60 53.5C60 53.5 64.4 57.6 64.4 61.9C64.4 64.8 62.5 67 60 67C57.5 67 55.6 64.8 55.6 61.9C55.6 59.4 57.3 56.4 60 53.5Z"
+    fill="#FAF8F3"
+  />
+
+  <!-- Rama de olivo izquierda -->
+  <path
+    d="M32 71.5C38.5 79.5 48.4 84.5 58.5 85.2"
+    stroke="#FAF8F3"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-opacity="0.9"
+  />
+  <path
+    d="M34.5 72.5C32.5 64.2 38.6 58.8 46.2 62.5C47.5 68.8 42.2 74.2 34.5 72.5Z"
+    fill="#2F6B4F"
+  />
+  <path
+    d="M44.5 80.5C43.2 73.2 48.8 69.5 55.5 73.2C56.2 79 51.2 82.8 44.5 80.5Z"
+    fill="#4A9B74"
+  />
+
+  <!-- Rama de olivo derecha -->
+  <path
+    d="M88 71.5C81.5 79.5 71.6 84.5 61.5 85.2"
+    stroke="#FAF8F3"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-opacity="0.9"
+  />
+  <path
+    d="M85.5 72.5C87.5 64.2 81.4 58.8 73.8 62.5C72.5 68.8 77.8 74.2 85.5 72.5Z"
+    fill="#2F6B4F"
+  />
+  <path
+    d="M75.5 80.5C76.8 73.2 71.2 69.5 64.5 73.2C63.8 79 68.8 82.8 75.5 80.5Z"
+    fill="#4A9B74"
+  />
+
+  <!-- Brasa inferior (punto de anclaje) -->
+  <circle cx="60" cy="86" r="2.8" fill="#E5A243" />
+</svg>

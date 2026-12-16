@@ -169,7 +169,7 @@ export function createCatalogRouter({ query, requireDb }) {
         [
           String(name || 'Brasa & Olivo').trim(),
           String(tagline || '').trim(),
-          String(logoUrl || '/brand/brasa-olivo-logo.jpg').trim(),
+          String(logoUrl || '/brand/brasa-olivo-mark.svg').trim(),
           logoShape === 'rounded' ? 'rounded' : 'circle',
         ],
       );

@@ -8,6 +8,8 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ### Added
 
+- Sistema de logotipo vectorial SVG en `public/brand/` (`brasa-olivo-mark.svg`, `brasa-olivo-mark-mono-dark.svg`, `brasa-olivo-mark-mono-light.svg`, `brasa-olivo-logo-horizontal.svg`) y `public/favicon.svg` (`PR #55`).
+- Manual de Marca completo en PDF apaisado (`docs/Manual-de-Marca-Brasa-y-Olivo.pdf`, 10 páginas) y documento rector `DESIGN.md` en la raíz del repositorio (`PR #55`).
 - Hero interactivo ligado al scroll con 4 escenas y crossfade continuo + cuadrícula simétrica de 18 platos con fotografías originales, contadores por categoría, cupones (`BRASA10`/`CHEF15`) y sugerencias de maridaje en carrito (`#33`, PR `#34`; `#35`, PR `#36`).
 - Sistema de autenticación y roles (`Visitante`, `Cliente`, `Admin`), menú lateral deslizable (`SideMenuDrawer`) y portal editorial split-panel (`AuthModal`, `AuthShowcasePanel`) con validaciones estándar y recuperación real de contraseña OTP de 6 dígitos (`#37`, PR `#38`; `#39`, PR `#40`; `#49`, PR `#50`).
 - Consola Admin CRUD editorial split-panel con 5 módulos (**Pedidos**, **Reservas**, **Productos CRUD**, **Cuentas** y **Marca y Banners**), carga reutilizable de imágenes (`ImageUploadField` con compresión `<canvas>`) y logotipo oficial editable (`#41`, PR `#42`; `#43`, PR `#44`; `#47`, PR `#48`; `#54`, PR `#56`).
@@ -17,6 +19,7 @@ El formato está basado en [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 
 ### Changed
 
+- Identidad por defecto (`DEFAULT_BRAND_SETTINGS.logoUrl`), selector de logos en `AdminMarketingTab`, seed de PostgreSQL y favicon de `index.html` actualizados para usar el sistema SVG oficial de Brasa & Olivo (`PR #55`).
 - Auditoría integral de UX, accesibilidad, rendimiento y motion (`PR #52`):
   - **Accesibilidad y foco:** Focus trap y bloqueo de scroll en modales/drawers (`useEscapeKey`), `role="dialog"` en `CartDrawer`, disparador nativo de teclado en `DishCard`, skip link + `<main>`, contraste AA en textos secundarios y soporte completo de `prefers-reduced-motion` (`MotionConfig` y `FlyToCartLayer`).
   - **Flujos críticos:** Corrección de trampa de recibo en `CartDrawer`, validación inline de espacios en blanco y `<label>`/`autoComplete`, fecha en zona horaria `America/Bogota` con bloqueo de lunes/horarios pasados y persistencia en `ReservationModal`, deshacer al quitar ítems y selector de cantidad en `DishModal`.

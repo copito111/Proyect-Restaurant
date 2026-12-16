@@ -18,7 +18,7 @@ async function runSeed() {
   // 2. Seed Brand identity
   await dbQuery(
     `INSERT INTO brand_settings (id, name, tagline, logo_url, logo_shape)
-     VALUES (1, 'Brasa & Olivo', 'Cocina de fuego y autor', '/brand/brasa-olivo-logo.jpg', 'circle')
+     VALUES (1, 'Brasa & Olivo', 'Cocina de fuego y autor', '/brand/brasa-olivo-mark.svg', 'circle')
      ON CONFLICT (id) DO NOTHING`,
   );
 
