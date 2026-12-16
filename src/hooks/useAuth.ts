@@ -95,7 +95,13 @@ export interface AuthActionResult {
 
 export function registerUserAccount(
   users: readonly UserAccount[],
-  input: { readonly name: string; readonly email: string; readonly password: string },
+  input: {
+    readonly name: string;
+    readonly email: string;
+    readonly password: string;
+    readonly role?: AccountRole;
+    readonly avatar?: string;
+  },
 ):
   | { readonly ok: true; readonly users: UserAccount[]; readonly user: UserAccount }
   | { readonly ok: false; readonly error: string } {
@@ -126,7 +132,8 @@ export function registerUserAccount(
     name: cleanName,
     email: cleanEmail,
     password: cleanPassword,
-    role: 'cliente',
+    role: input.role ?? 'cliente',
+    ...(input.avatar?.trim() ? { avatar: input.avatar.trim() } : {}),
     createdAt: new Date().toLocaleDateString('es-CO', {
       day: '2-digit',
       month: 'short',
@@ -135,6 +142,50 @@ export function registerUserAccount(
   };
 
   return { ok: true, users: [...users, newUser], user: newUser };
+}
+
+export interface UserUpdatePatch {
+  readonly name?: string;
+  readonly role?: AccountRole;
+  readonly avatar?: string;
+}
+
+export function updateUserAccount(
+  users: readonly UserAccount[],
+  userId: string,
+  patch: UserUpdatePatch,
+):
+  | { readonly ok: true; readonly users: UserAccount[] }
+  | { readonly ok: false; readonly error: string } {
+  const target = users.find((u) => u.id === userId);
+  if (!target) {
+    return { ok: false, error: 'La cuenta indicada no existe.' };
+  }
+  if (patch.name !== undefined) {
+    const nameError = validateNameField(patch.name);
+    if (nameError) return { ok: false, error: nameError };
+  }
+  if (target.id === ROOT_ADMIN_ID && patch.role && patch.role !== 'admin') {
+    return {
+      ok: false,
+      error: 'No se puede cambiar el rol de la cuenta de administrador principal.',
+    };
+  }
+
+  return {
+    ok: true,
+    users: users.map((u) => {
+      if (u.id !== userId) return u;
+      const nextAvatar =
+        patch.avatar !== undefined ? patch.avatar.trim() || undefined : u.avatar;
+      return {
+        ...u,
+        name: patch.name !== undefined ? patch.name.trim() : u.name,
+        role: patch.role ?? u.role,
+        avatar: nextAvatar,
+      };
+    }),
+  };
 }
 
 export function authenticateUserAccount(
@@ -258,6 +309,32 @@ export function useAuth() {
     setSessionState({ id: null, persistent: true });
   }, []);
 
+  const createUser = useCallback(
+    (input: {
+      name: string;
+      email: string;
+      password: string;
+      role?: AccountRole;
+      avatar?: string;
+    }): AuthActionResult => {
+      const result = registerUserAccount(accounts, input);
+      if (!result.ok) return { ok: false, error: result.error };
+      setAccounts(result.users);
+      return { ok: true };
+    },
+    [accounts],
+  );
+
+  const updateUser = useCallback(
+    (userId: string, patch: UserUpdatePatch): AuthActionResult => {
+      const result = updateUserAccount(accounts, userId, patch);
+      if (!result.ok) return { ok: false, error: result.error };
+      setAccounts(result.users);
+      return { ok: true };
+    },
+    [accounts],
+  );
+
   const deleteUser = useCallback(
     (userId: string): AuthActionResult => {
       const result = removeUserAccount(accounts, userId);
@@ -279,6 +356,8 @@ export function useAuth() {
     register,
     loginAsDemo,
     logout,
+    createUser,
+    updateUser,
     deleteUser,
   };
 }

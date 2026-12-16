@@ -8,6 +8,7 @@ import type {
 } from '../types/restaurant';
 import { DISH_CATEGORIES } from '../data/dishes';
 import { formatCop } from '../utils/menu';
+import { ImageUploadField, type ImagePresetOption } from './ImageUploadField';
 
 interface AdminDishesTabProps {
   readonly dishes: readonly Dish[];
@@ -17,21 +18,25 @@ interface AdminDishesTabProps {
   readonly onResetCatalog: () => void;
 }
 
-const IMAGE_PRESETS: readonly { readonly label: string; readonly path: string }[] = [
+const IMAGE_PRESETS: readonly ImagePresetOption[] = [
   { label: 'Picanha a la brasa', path: '/dishes/picanha-brasa.jpg' },
   { label: 'Bife de chorizo', path: '/dishes/bife-chorizo.jpg' },
+  { label: 'Costillas al café', path: '/dishes/costillas-cafe.jpg' },
   { label: 'Pulpo a la parrilla', path: '/dishes/pulpo-parrilla.jpg' },
   { label: 'Salmón con pistacho', path: '/dishes/salmon-pistacho.jpg' },
   { label: 'Risotto de hongos', path: '/dishes/risotto-hongos.jpg' },
   { label: 'Pasta de ossobuco', path: '/dishes/pasta-ossobuco.jpg' },
   { label: 'Tacos de costilla', path: '/dishes/tacos-costilla.jpg' },
   { label: 'Empanadas de lomo', path: '/dishes/empanadas-lomo.jpg' },
+  { label: 'Ceviche de mango', path: '/dishes/ceviche-mango.jpg' },
   { label: 'Tartar de atún', path: '/dishes/tartar-atun.jpg' },
   { label: 'Burrata ahumada', path: '/dishes/burrata-tomates.jpg' },
   { label: 'Volcán de cacao', path: '/dishes/volcan-cacao.jpg' },
+  { label: 'Tiramisú del Huila', path: '/dishes/tiramisu-huila.jpg' },
   { label: 'Cheesecake vasco', path: '/dishes/cheesecake-vasco.jpg' },
   { label: 'Negroni ahumado', path: '/dishes/negroni-ahumado.jpg' },
   { label: 'Cóctel de maracuyá', path: '/dishes/coctel-maracuya.jpg' },
+  { label: 'Limonada de lulo', path: '/dishes/limonada-lulo.jpg' },
 ];
 
 const DIETARY_TAGS: readonly DietaryTag[] = [
@@ -315,25 +320,18 @@ export function AdminDishesTab({
               />
             </div>
 
-            <div>
-              <label htmlFor="dish-image" className="block text-xs font-semibold text-[#3C473F]">
-                Fotografía del catálogo
-              </label>
-              <select
-                id="dish-image"
+            <div className="sm:col-span-2">
+              <ImageUploadField
+                label="Fotografía del plato"
                 value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[#1B2620]/15 bg-[#FAF8F3] px-3 py-2 text-xs text-[#141A16] focus:border-[#C97A16] focus:outline-none"
-              >
-                {IMAGE_PRESETS.map((preset) => (
-                  <option key={preset.path} value={preset.path}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(nextImage) => setForm({ ...form, image: nextImage })}
+                presets={IMAGE_PRESETS}
+                aspect="dish"
+                testIdPrefix="dish-image-upload"
+              />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label htmlFor="dish-ingredients" className="block text-xs font-semibold text-[#3C473F]">
                 Ingredientes (separados por coma)
               </label>

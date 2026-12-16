@@ -66,6 +66,7 @@ export interface UserAccount {
   readonly email: string;
   readonly password: string;
   readonly role: AccountRole;
+  readonly avatar?: string;
   readonly createdAt: string;
 }
 
